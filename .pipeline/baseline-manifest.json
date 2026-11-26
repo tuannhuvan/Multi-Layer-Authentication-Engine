@@ -1,7 +1,7 @@
 {
   "manifest_version": "V2.1",
-  "generated_at": "2026-11-23T17:35:12.642449+00:00",
-  "baseline_manifest_sha256": "3560063d5bbe29367d13ca68d3a65e89d1474d424aa8a9fefd294817b664b248",
+  "generated_at": "2026-11-25T12:38:34.411646+00:00",
+  "baseline_manifest_sha256": "a7343dd2f498902b620ce3137a222026d5eb3da653508f89544d1096181b5d8f",
   "baselines": {
     "spec": {
       "baseline_id": "SPEC-003",
@@ -30,9 +30,9 @@
     },
     "ui": {
       "baseline_id": "UI-002",
-      "sha256": "822cc2dc94dd2b4790a80d539077e409b05485f993973fff126a1cbb1a98a790",
+      "sha256": "61308ae2c574d2f5129c275f3aa68f5756d80ed7ad508ed3166137ab1f0c8a07",
       "files": {
-        "docs/design/ui-baseline.md": "6c354f78c4c6c3646dad5325572beed0fa69cdf6ef2ef16297f970e0fee5ba58"
+        "docs/design/ui-baseline.md": "b675f454f6b43aab9f5fe61ebd03b489bedf63a5ffeb47d2b8ff5f17a7cb57b3"
       }
     },
     "policy": {

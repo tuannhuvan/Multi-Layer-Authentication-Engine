@@ -2,113 +2,240 @@ import React, { useState } from 'react';
 
 interface StepUpS3ModalProps {
   isOpen: boolean;
+  targetAcr: 'S2' | 'S3';
   actionContext: string;
+  payloadDigestSha256?: string;
   onClose: () => void;
-  onConfirmStepUp: (method: 'SOFT_HSM_S3' | 'FIDO2_PKI_S3', pin: string) => void;
+  onConfirmStepUp: (
+    targetAcr: 'S2' | 'S3',
+    method: 'TOTP_S2' | 'SMS_OTP_S2' | 'SOFT_HSM_S3' | 'FIDO2_PKI_S3',
+    pinOrOtp: string
+  ) => void;
 }
 
+/**
+ * PHẦN I (Mục 1.1.4): Hộp thoại Nâng cấp Xác thực & Ký số Điện tử Dùng chung (Global Step-Up S2/S3 Modal — UC-02)
+ * - Chế độ Step-Up S2: Ô nhập 6 chữ số TOTP Authenticator hoặc SMS Brandname OTP (kèm nút gửi lại sau 60s).
+ * - Chế độ Step-Up S3 (Soft-HSM / PKI FIDO2): Hiển thị bảng tóm tắt giao dịch cần ký,
+ *   mã băm kiểm chứng Payload SHA-256 Digest, ô nhập Mã PIN Chứng thư số Soft-HSM hoặc nút "Chạm Khóa Bảo Mật FIDO2 / USB Token".
+ */
 export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
   isOpen,
+  targetAcr,
   actionContext,
+  payloadDigestSha256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
   onClose,
   onConfirmStepUp,
 }) => {
-  const [method, setMethod] = useState<'SOFT_HSM_S3' | 'FIDO2_PKI_S3'>('SOFT_HSM_S3');
-  const [pin, setPin] = useState('888888');
+  const [modeAcr, setModeAcr] = useState<'S2' | 'S3'>(targetAcr);
+  const [s2Method, setS2Method] = useState<'TOTP_S2' | 'SMS_OTP_S2'>('TOTP_S2');
+  const [s3Method, setS3Method] = useState<'SOFT_HSM_S3' | 'FIDO2_PKI_S3'>('SOFT_HSM_S3');
+  const [otpOrPin, setOtpOrPin] = useState('888888');
+  const [resendCooldown, setResendCooldown] = useState(60);
 
   if (!isOpen) return null;
 
+  const activeAcr = targetAcr || modeAcr;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-purple-500/40 bg-slate-900 p-6 shadow-2xl shadow-purple-950/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-lg rounded-2xl border border-amber-500/40 bg-slate-900 p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
-            <span className="rounded-full bg-purple-500/20 px-2.5 py-0.5 text-xs font-bold text-purple-300">
-              UC-02 · Step-Up Authentication (ACR = S3)
-            </span>
-            <h3 className="mt-1 text-lg font-bold text-white">
-              Xác Thực Chữ Ký Số Bảo Mật Cấp Độ 3
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                UC-02 · Global Step-Up Authentication Modal
+              </span>
+              <div className="flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setModeAcr('S2')}
+                  className={`rounded px-2 py-0.5 font-bold ${
+                    activeAcr === 'S2' ? 'bg-sky-600 text-white' : 'text-slate-400'
+                  }`}
+                >
+                  Chế độ S2
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModeAcr('S3')}
+                  className={`rounded px-2 py-0.5 font-bold ${
+                    activeAcr === 'S3' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                  }`}
+                >
+                  Chế độ S3
+                </button>
+              </div>
+            </div>
+            <h3 className="mt-1.5 text-lg font-bold text-white">
+              {activeAcr === 'S2'
+                ? '🔵 Nâng Cấp Xác Thực Đa Yếu Tố MFA (ACR = S2)'
+                : '🟡 Ký Số Điện Tử Bảo Mật Phần Cứng (ACR = S3 · Soft-HSM / FIDO2)'}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             ✕
           </button>
         </div>
 
-        <div className="mt-4 space-y-4 text-sm">
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-            <p className="font-semibold">Chốt chặn API Gateway (PEP):</p>
-            <p className="mt-0.5">
-              Thao tác <code className="font-mono text-amber-100">{actionContext}</code> yêu cầu nâng cấp phiên từ{' '}
-              <b>ACR=S2</b> lên <b>ACR=S3</b> (Chuẩn FIPS 140-2 Level 3 / TCVN 11930:2017).
-            </p>
-          </div>
+        {activeAcr === 'S2' ? (
+          <div className="mt-4 space-y-4 text-xs">
+            <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-sky-200">
+              Giao dịch <code className="font-mono font-bold">{actionContext}</code> (như Thanh toán học phí trực tuyến `SCR-STU-06` hoặc Thao tác học vụ) yêu cầu xác thực OTP 6 chữ số mức <b>ACR = S2</b>.
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-400">
-              Phương thức ký số phần cứng
-            </label>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setMethod('SOFT_HSM_S3')}
-                className={`rounded-xl border p-2.5 text-left text-xs font-semibold transition ${
-                  method === 'SOFT_HSM_S3'
-                    ? 'border-purple-500 bg-purple-500/20 text-white'
+                onClick={() => setS2Method('TOTP_S2')}
+                className={`rounded-xl border p-3 text-left font-bold ${
+                  s2Method === 'TOTP_S2'
+                    ? 'border-sky-500 bg-sky-500/20 text-white'
                     : 'border-slate-800 bg-slate-950 text-slate-400'
                 }`}
               >
-                <div>🔐 Soft-HSM PKI</div>
-                <div className="mt-0.5 text-[11px] font-normal opacity-80">Chứng thư số nhà trường</div>
+                <div>📱 Ứng dụng Authenticator</div>
+                <div className="mt-0.5 text-[11px] font-normal opacity-80">Mã TOTP 6 chữ số (RFC 6238)</div>
               </button>
               <button
                 type="button"
-                onClick={() => setMethod('FIDO2_PKI_S3')}
-                className={`rounded-xl border p-2.5 text-left text-xs font-semibold transition ${
-                  method === 'FIDO2_PKI_S3'
-                    ? 'border-purple-500 bg-purple-500/20 text-white'
+                onClick={() => setS2Method('SMS_OTP_S2')}
+                className={`rounded-xl border p-3 text-left font-bold ${
+                  s2Method === 'SMS_OTP_S2'
+                    ? 'border-sky-500 bg-sky-500/20 text-white'
                     : 'border-slate-800 bg-slate-950 text-slate-400'
                 }`}
               >
-                <div>🔑 FIDO2 / Passkey</div>
-                <div className="mt-0.5 text-[11px] font-normal opacity-80">Khóa cứng YubiKey / Sinh trắc</div>
+                <div>💬 SMS Brandname / Zalo ZNS</div>
+                <div className="mt-0.5 text-[11px] font-normal opacity-80">Gửi tới SĐT 098***456</div>
+              </button>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="font-bold uppercase text-slate-400">Nhập mã OTP 6 chữ số:</label>
+                <button
+                  type="button"
+                  onClick={() => setResendCooldown(60)}
+                  className="text-sky-400 hover:underline"
+                >
+                  Gửi lại mã ({resendCooldown}s)
+                </button>
+              </div>
+              <input
+                type="text"
+                maxLength={6}
+                value={otpOrPin}
+                onChange={(e) => setOtpOrPin(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-center font-mono text-base font-bold tracking-widest text-white"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-slate-700 px-4 py-2 font-semibold text-slate-300"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={() => onConfirmStepUp('S2', s2Method, otpOrPin)}
+                className="rounded-xl bg-sky-600 px-4 py-2 font-bold text-white hover:bg-sky-500"
+              >
+                Xác Thực OTP S2
               </button>
             </div>
           </div>
+        ) : (
+          <div className="mt-4 space-y-4 text-xs">
+            {/* Transaction Summary & Payload SHA-256 Digest */}
+            <div className="rounded-xl border border-amber-500/30 bg-slate-950 p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-300">Tóm tắt giao dịch cần ký số S3:</span>
+                <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] text-amber-200">
+                  FIPS 140-2 Level 3
+                </span>
+              </div>
+              <div className="text-slate-300">
+                Ngữ cảnh hành động: <code className="font-mono font-bold text-white">{actionContext}</code>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-400">Mã băm kiểm chứng (Payload SHA-256 Digest):</div>
+                <div className="mt-1 truncate rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-emerald-400">
+                  {payloadDigestSha256}
+                </div>
+              </div>
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-400">
-              Mã PIN Soft-HSM / Khóa Bí Mật
-            </label>
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white focus:border-purple-500 focus:outline-none"
-              placeholder="Nhập mã PIN 6 số..."
-            />
-          </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setS3Method('SOFT_HSM_S3')}
+                className={`rounded-xl border p-3 text-left font-bold ${
+                  s3Method === 'SOFT_HSM_S3'
+                    ? 'border-amber-500 bg-amber-500/20 text-white'
+                    : 'border-slate-800 bg-slate-950 text-slate-400'
+                }`}
+              >
+                <div>🔐 Chứng thư số Soft-HSM / PKI</div>
+                <div className="mt-0.5 text-[11px] font-normal opacity-80">Nhập Mã PIN Chứng thư số</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setS3Method('FIDO2_PKI_S3')}
+                className={`rounded-xl border p-3 text-left font-bold ${
+                  s3Method === 'FIDO2_PKI_S3'
+                    ? 'border-amber-500 bg-amber-500/20 text-white'
+                    : 'border-slate-800 bg-slate-950 text-slate-400'
+                }`}
+              >
+                <div>🔑 Khóa Bảo Mật FIDO2 / USB Token</div>
+                <div className="mt-0.5 text-[11px] font-normal opacity-80">Chạm khóa vật lý YubiKey</div>
+              </button>
+            </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
-            >
-              Hủy bỏ
-            </button>
-            <button
-              type="button"
-              onClick={() => onConfirmStepUp(method, pin)}
-              className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-purple-600/30 hover:from-purple-500 hover:to-indigo-500"
-            >
-              Ký Số S3 & Xác Nhận
-            </button>
+            <div>
+              <label className="block font-bold uppercase text-slate-400">
+                Mã PIN Chứng thư số Soft-HSM (6 chữ số):
+              </label>
+              <input
+                type="password"
+                value={otpOrPin}
+                onChange={(e) => setOtpOrPin(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-slate-700 px-4 py-2 font-semibold text-slate-300"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={() => onConfirmStepUp('S3', 'FIDO2_PKI_S3', otpOrPin)}
+                className="rounded-xl border border-purple-500/50 bg-purple-600/20 px-3.5 py-2 font-bold text-purple-200 hover:bg-purple-600/30"
+              >
+                👆 Chạm Khóa FIDO2 / USB Token
+              </button>
+              <button
+                type="button"
+                onClick={() => onConfirmStepUp('S3', s3Method, otpOrPin)}
+                className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 font-extrabold text-slate-950 shadow-lg hover:from-amber-400 hover:to-orange-400"
+              >
+                ✍️ Ký Số Soft-HSM (S3)
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

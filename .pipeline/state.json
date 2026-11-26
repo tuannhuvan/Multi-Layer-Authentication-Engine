@@ -10,7 +10,7 @@
     "ui": "UI-002",
     "policy": "POLICY-001"
   },
-  "baseline_manifest_sha256": "3560063d5bbe29367d13ca68d3a65e89d1474d424aa8a9fefd294817b664b248",
+  "baseline_manifest_sha256": "a7343dd2f498902b620ce3137a222026d5eb3da653508f89544d1096181b5d8f",
   "active_run_id": "RUN-US-012-P5-001",
   "risk_level": "HIGH",
   "functional_attempts": 1,

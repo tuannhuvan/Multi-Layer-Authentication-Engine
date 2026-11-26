@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """
-AuthShield-LMS Contract-First Mocker & Full 6-Subsystem Reference Engine (V2.1)
-Implements OpenAPI contract `api/openapi.yaml` (API-002), Business Rule `BR-031` (SPEC-003),
-and all 6 Subsystems (PH1..PH6) from the SRS/SAD/DBDD:
-- PH1: SSO Login, Progressive Lockout (423 Locked), Workspace Switcher (`BOARD <-> TEACHER`), Step-Up S1/S2/S3 (Soft-HSM / FIDO2)
-- PH2: Admin Portal (Academic Year, Grading Policy, User Role Assignment without Role Duplication, SoD-01 Admin blocked from editing grades)
-- PH3: Teaching Data Scope (Subject Teacher `12A1` vs `12A2` Anti-IDOR, Visiting Teacher contract expiry & hidden council docs, Homeroom Teacher)
-- PH4: Exam Grade Sheets, S3 Digital Signature Lock, Maker-Checker Appeals (`GA-2026-089`, SoD-02 `maker_id != checker_id`, 24h unlock window), Electronic Transcripts
-- PH5: Student LMS Assignment Submissions (`max_attempts`, late submission penalty `-10%`, SHA-256 hash) & Tuition Payment (VNPAY/MoMo HMAC-SHA256 + e-Receipt)
-- PH6: Executive Dashboard, MOET Sync Reports & Immutable Chained HMAC-SHA256 WORM Audit Logs (SoD-03 Read-Only)
+AuthShield-LMS Contract-First Mocker & Full 28-Screen / 6-Subsystem Reference Engine (V2.1)
+Aligned 1:1 with:
+1. Web UI/UX & Screen Specification (28 Screens across 5 Zones: SCR-AUTH-01..04, SCR-ADM-01..06, SCR-BRD-01..06, SCR-TCH-01..06, SCR-STU-01..06)
+2. Physical Database Design (32 Tables across auth_db, school_db, worm_audit_db)
+3. OpenAPI Contract `api/openapi.yaml` (API-002) & Business Rule `BR-031` (SPEC-003)
 """
 import argparse
 import csv
@@ -123,27 +119,35 @@ def sign_approval_s3(approval_id: str, acr_header: str) -> tuple[int, dict]:
 
 
 # ==============================================================================
-# IN-MEMORY STATE STORE FOR MOCK SERVER (32-TABLE EQUIVALENT DATASET)
+# IN-MEMORY STATE STORE FOR ALL 28 WEB SCREENS & 32 DATABASE TABLES
 # ==============================================================================
 class MockDatabase:
     def __init__(self):
         self.worm_logs: list[dict] = []
+
+        # Zone 0 & SCR-ADM-03: Users & Roles
         self.users = {
             "gv_kiem_pho_ht_01": {
                 "user_id": "8f14e45f-ceea-467a-a830-15b3a7490101",
                 "username": "gv_kiem_pho_ht_01",
                 "full_name": "TS. Nguyễn Văn Minh (Phó HT kiêm GV Toán)",
                 "email": "minh.nv@authshield.edu.vn",
+                "phone_number": "098***456",
                 "vneid_identifier": "VNEID-001085019283",
                 "roles": ["ROLE_BOARD", "ROLE_TEACHER"],
+                "primary_role": "ROLE_TEACHER",
                 "active_scope": "TEACHER",
                 "current_acr": "S2",
                 "assigned_classes": ["12A1", "10A1"],
                 "homeroom_class": "12A1",
                 "teacher_type": "REGULAR",
+                "contract_start_date": "2020-09-01",
                 "contract_end_date": None,
                 "can_view_internal_council_docs": True,
+                "must_change_password": False,
+                "hsm_key_alias": "HSM-PKI-MINHNV-2026",
                 "failed_login_count": 0,
+                "locked_until": None,
                 "account_status": "ACTIVE",
             },
             "admin_root": {
@@ -151,16 +155,22 @@ class MockDatabase:
                 "username": "admin_root",
                 "full_name": "Kỹ sư Lê Hoàng Nam (Quản trị viên Hệ thống)",
                 "email": "admin@authshield.edu.vn",
+                "phone_number": "091***889",
                 "vneid_identifier": "VNEID-001090001122",
                 "roles": ["ROLE_ADMIN"],
+                "primary_role": "ROLE_ADMIN",
                 "active_scope": "ADMIN",
                 "current_acr": "S2",
                 "assigned_classes": [],
                 "homeroom_class": None,
                 "teacher_type": None,
+                "contract_start_date": None,
                 "contract_end_date": None,
                 "can_view_internal_council_docs": True,
+                "must_change_password": False,
+                "hsm_key_alias": "HSM-PKI-ADMIN-ROOT",
                 "failed_login_count": 0,
+                "locked_until": None,
                 "account_status": "ACTIVE",
             },
             "hieu_truong_01": {
@@ -168,16 +178,22 @@ class MockDatabase:
                 "username": "hieu_truong_01",
                 "full_name": "NGƯT. Trần Quốc Tuấn (Hiệu Trưởng - Checker S3)",
                 "email": "hieutruong@authshield.edu.vn",
+                "phone_number": "090***111",
                 "vneid_identifier": "VNEID-001075009988",
                 "roles": ["ROLE_BOARD"],
+                "primary_role": "ROLE_BOARD",
                 "active_scope": "BOARD",
                 "current_acr": "S2",
                 "assigned_classes": [],
                 "homeroom_class": None,
                 "teacher_type": None,
+                "contract_start_date": None,
                 "contract_end_date": None,
                 "can_view_internal_council_docs": True,
+                "must_change_password": False,
+                "hsm_key_alias": "HSM-PKI-PRINCIPAL-S3",
                 "failed_login_count": 0,
+                "locked_until": None,
                 "account_status": "ACTIVE",
             },
             "gv_thinh_giang_01": {
@@ -185,16 +201,22 @@ class MockDatabase:
                 "username": "gv_thinh_giang_01",
                 "full_name": "ThS. Phạm Thu Hương (GV Thỉnh giảng Tiếng Anh)",
                 "email": "huong.pt@visiting.edu.vn",
+                "phone_number": "097***234",
                 "vneid_identifier": "VNEID-001092004455",
                 "roles": ["ROLE_TEACHER"],
+                "primary_role": "ROLE_TEACHER",
                 "active_scope": "TEACHER",
                 "current_acr": "S2",
                 "assigned_classes": ["12A1"],
                 "homeroom_class": None,
                 "teacher_type": "VISITING",
-                "contract_end_date": "2027-05-31",
+                "contract_start_date": "2026-09-01",
+                "contract_end_date": "2027-05-30",
                 "can_view_internal_council_docs": False,
-                "failed_login_count": 0,
+                "must_change_password": True,
+                "hsm_key_alias": "HSM-PKI-VISITING-01",
+                "failed_login_count": 3,
+                "locked_until": None,
                 "account_status": "ACTIVE",
             },
             "hs_nguyen_an_12a1": {
@@ -203,20 +225,168 @@ class MockDatabase:
                 "student_code": "HS001",
                 "full_name": "Nguyễn Hải An (Học sinh lớp 12A1)",
                 "email": "an.nh.12a1@student.authshield.edu.vn",
+                "phone_number": "093***789",
                 "vneid_identifier": "VNEID-001208007766",
                 "roles": ["ROLE_STUDENT"],
+                "primary_role": "ROLE_STUDENT",
                 "active_scope": "STUDENT",
                 "current_acr": "S1",
                 "assigned_classes": ["12A1"],
                 "homeroom_class": "12A1",
                 "teacher_type": None,
+                "contract_start_date": None,
                 "contract_end_date": None,
                 "can_view_internal_council_docs": False,
+                "must_change_password": False,
+                "hsm_key_alias": None,
                 "failed_login_count": 0,
+                "locked_until": None,
                 "account_status": "ACTIVE",
             },
         }
 
+        # SCR-AUTH-04: Active Sessions & Workspace Switch Logs
+        self.auth_sessions = [
+            {
+                "session_id": "SES-WEB-9981",
+                "username": "gv_kiem_pho_ht_01",
+                "channel_type": "WEB_PORTAL",
+                "device_label": "Chrome 130 · Windows 11 Pro",
+                "client_ip": "10.24.18.105",
+                "active_scope": "TEACHER",
+                "current_acr": "S2",
+                "is_revoked": False,
+                "created_at": "2026-11-25T07:30:00+07:00",
+            },
+            {
+                "session_id": "SES-MOB-4412",
+                "username": "gv_kiem_pho_ht_01",
+                "channel_type": "MOBILE_APP",
+                "device_label": "Flutter Android App · Pixel 8 Pro",
+                "client_ip": "10.24.19.44",
+                "active_scope": "BOARD",
+                "current_acr": "S3",
+                "is_revoked": False,
+                "created_at": "2026-11-25T08:15:00+07:00",
+            },
+        ]
+
+        self.workspace_switch_logs = [
+            {
+                "id": 101,
+                "session_id": "SES-WEB-9981",
+                "username": "gv_kiem_pho_ht_01",
+                "from_workspace": "BOARD",
+                "to_workspace": "TEACHER",
+                "issued_context_token_jti": "ctx-jwt-99281-ab12",
+                "switched_at": "2026-11-25T08:45:12+07:00",
+            }
+        ]
+
+        # SCR-ADM-01: Academic Years & Semesters
+        self.academic_years = [
+            {
+                "id": "AY-2026-2027",
+                "code": "2026-2027",
+                "name": "Năm học 2026 - 2027",
+                "semester": "Học kỳ I",
+                "semester_no": 1,
+                "start_date": "2026-09-05",
+                "end_date": "2027-01-15",
+                "grade_entry_deadline": "2026-12-20T23:59:59+07:00",
+                "is_locked": False,
+                "status": "ACTIVE",
+            },
+            {
+                "id": "AY-2026-2027-HK2",
+                "code": "2026-2027",
+                "name": "Năm học 2026 - 2027",
+                "semester": "Học kỳ II",
+                "semester_no": 2,
+                "start_date": "2027-01-18",
+                "end_date": "2027-05-25",
+                "grade_entry_deadline": "2027-05-20T23:59:59+07:00",
+                "is_locked": False,
+                "status": "UPCOMING",
+            },
+            {
+                "id": "AY-2025-2026",
+                "code": "2025-2026",
+                "name": "Năm học 2025 - 2026",
+                "semester": "Cả năm",
+                "semester_no": 2,
+                "start_date": "2025-09-05",
+                "end_date": "2026-05-25",
+                "grade_entry_deadline": "2026-05-20T23:59:59+07:00",
+                "is_locked": True,
+                "status": "ARCHIVED_LOCKED",
+            },
+        ]
+
+        # SCR-ADM-02: Classes, Subjects & Grading Policy
+        self.classes = [
+            {"class_code": "12A1", "grade_level": "K12", "room_number": "P.301", "max_capacity": 45, "current_size": 45, "homeroom_teacher": "TS. Nguyễn Văn Minh"},
+            {"class_code": "12A2", "grade_level": "K12", "room_number": "P.302", "max_capacity": 45, "current_size": 44, "homeroom_teacher": "ThS. Lê Thị Lan"},
+            {"class_code": "11A1", "grade_level": "K11", "room_number": "P.201", "max_capacity": 45, "current_size": 45, "homeroom_teacher": "ThS. Hoàng Văn Sơn"},
+            {"class_code": "10A1", "grade_level": "K10", "room_number": "P.101", "max_capacity": 45, "current_size": 45, "homeroom_teacher": "Chưa gán GVCN"},
+        ]
+
+        self.subjects = [
+            {"moet_subject_code": "MOET-TOAN", "name": "Toán học", "is_graded_numeric": True, "semester_weight_1": 1.0, "semester_weight_2": 2.0},
+            {"moet_subject_code": "MOET-VAN", "name": "Ngữ văn", "is_graded_numeric": True, "semester_weight_1": 1.0, "semester_weight_2": 2.0},
+            {"moet_subject_code": "MOET-ANH", "name": "Tiếng Anh", "is_graded_numeric": True, "semester_weight_1": 1.0, "semester_weight_2": 2.0},
+            {"moet_subject_code": "MOET-GDTC", "name": "Giáo dục thể chất", "is_graded_numeric": False, "semester_weight_1": 1.0, "semester_weight_2": 1.0},
+        ]
+
+        self.grading_policy = {
+            "oral_weight": 1,
+            "quiz_15m_weight": 1,
+            "period_45m_weight": 2,
+            "final_exam_weight": 3,
+            "min_pass_gpa": 5.0,
+            "late_submission_default_penalty": 10.0,
+        }
+
+        # SCR-ADM-04 & SCR-ADM-05: Batch Jobs & Backups
+        self.batch_jobs = [
+            {
+                "id": "JOB-IMP-2026-01",
+                "job_type": "IMPORT_STUDENTS",
+                "storage_file_uri": "s3://authshield-batch/imports/DS_HocSinh_K10_2026.xlsx",
+                "file_sha256": "8a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a01",
+                "total_records": 450,
+                "success_records": 450,
+                "status": "COMPLETED",
+                "executed_by": "admin_root",
+                "created_at": "2026-09-01T09:00:00+07:00",
+            },
+            {
+                "id": "JOB-PROM-2026-02",
+                "job_type": "CLASS_PROMOTION",
+                "storage_file_uri": "s3://authshield-batch/promotions/LuanChuyen_2025_2026.json",
+                "file_sha256": "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a018a9b1c2d3e4f5a6b7c8d9e0f1a",
+                "total_records": 790,
+                "success_records": 788,
+                "status": "COMPLETED",
+                "executed_by": "admin_root",
+                "created_at": "2026-08-25T15:30:00+07:00",
+            },
+            {
+                "id": "JOB-BAK-2026-03",
+                "job_type": "DB_BACKUP",
+                "db_target": "auth_db + school_db + worm_audit_db",
+                "storage_file_uri": "s3://authshield-dr-vault/backups/full_backup_20261125.dump.enc",
+                "file_sha256": "7f6e5d4c3b2a190817263544536271809a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+                "size_mb": 428.5,
+                "total_records": 125400,
+                "success_records": 125400,
+                "status": "COMPLETED",
+                "executed_by": "SYSTEM_CRON_DAILY",
+                "created_at": "2026-11-25T02:00:00+07:00",
+            },
+        ]
+
+        # SCR-TCH-02 & SCR-BRD-05: Grade Sheets
         self.grade_sheets = {
             "12A1": {
                 "sheet_id": "GS-2026-HK1-12A1-MATH",
@@ -226,6 +396,7 @@ class MockDatabase:
                 "assigned_teacher": "gv_kiem_pho_ht_01",
                 "sheet_status": "DRAFT",
                 "teacher_s3_sig": None,
+                "board_s3_sig": None,
                 "unlock_window_expires_at": None,
                 "students": [
                     {
@@ -273,6 +444,21 @@ class MockDatabase:
                         "attendance_present": "43/45 tiết",
                         "status": "DRAFT",
                     },
+                    {
+                        "student_id": "44444444-5555-6666-7777-888888888807",
+                        "student_code": "HS004",
+                        "full_name": "Phạm Hoàng Long",
+                        "tx1": 4.5,
+                        "tx2": 4.0,
+                        "exempt_tx2": False,
+                        "midterm": 4.5,
+                        "final_exam": 4.5,
+                        "average_score": 4.4,
+                        "academic_rank": "YEU",
+                        "conduct_grade": "ĐẠT",
+                        "attendance_present": "40/45 tiết",
+                        "status": "DRAFT",
+                    },
                 ],
             },
             "12A2": {
@@ -288,11 +474,13 @@ class MockDatabase:
             },
         }
 
+        # SCR-BRD-04 & SCR-TCH-03: Maker-Checker Grade Appeals
         self.grade_appeals = [
             {
                 "appeal_code": "GA-2026-089",
                 "grade_sheet_id": "GS-2026-HK1-12A1-MATH",
                 "class_id": "12A1",
+                "subject_name": "Toán học",
                 "student_code": "HS002",
                 "student_name": "Trần Minh Châu",
                 "score_component": "FINAL_EXAM",
@@ -302,7 +490,7 @@ class MockDatabase:
                 "evidence_file_uri": "s3://authshield-evidence/appeals/GA-2026-089-exam-paper.pdf",
                 "maker_id": "8f14e45f-ceea-467a-a830-15b3a7490101",
                 "maker_username": "gv_kiem_pho_ht_01",
-                "maker_s3_sig": "SIG-MAKER-S2-7721a9",
+                "maker_s3_sig": "SIG-MAKER-S2-7721A9",
                 "checker_id": None,
                 "checker_s3_sig": None,
                 "status": "PENDING_APPROVAL",
@@ -312,13 +500,140 @@ class MockDatabase:
             }
         ]
 
+        # SCR-BRD-03: Teaching Schedule Approvals & Facility Budget Requests
+        self.facility_budgets = [
+            {
+                "id": "FB-2026-01",
+                "department_name": "Tổ Toán - Tin",
+                "title": "Nâng cấp 35 máy tính phòng Lab AI & Khảo thí trực tuyến",
+                "estimated_cost": 420000000,
+                "status": "PENDING",
+                "requested_by": "TS. Nguyễn Văn Minh",
+                "created_at": "2026-11-20",
+            },
+            {
+                "id": "FB-2026-02",
+                "department_name": "Tổ Lý - Hóa - Sinh",
+                "title": "Bổ sung bộ kit cảm biến quang học phòng thí nghiệm Vật lý 12",
+                "estimated_cost": 85000000,
+                "status": "APPROVED",
+                "requested_by": "ThS. Hoàng Văn Sơn",
+                "created_at": "2026-11-15",
+            },
+        ]
+
+        # SCR-BRD-05: Digital Transcripts & Diplomas
+        self.digital_transcripts = [
+            {
+                "id": "DT-2026-HS001",
+                "serial_number": "HB-MOET-2026-12A1-001",
+                "student_code": "HS001",
+                "student_name": "Nguyễn Hải An",
+                "class_id": "12A1",
+                "document_type": "ELECTRONIC_TRANSCRIPT",
+                "gpa_year": 8.6,
+                "academic_classification": "GIỎI",
+                "conduct_classification": "TỐT",
+                "document_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "principal_s3_signature": "SIG-HSM-S3-PRINCIPAL-9921",
+                "moet_sync_status": "SYNCED_MOET",
+            },
+            {
+                "id": "DT-2026-HS002",
+                "serial_number": "HB-MOET-2026-12A1-002",
+                "student_code": "HS002",
+                "student_name": "Trần Minh Châu",
+                "class_id": "12A1",
+                "document_type": "ELECTRONIC_TRANSCRIPT",
+                "gpa_year": 7.4,
+                "academic_classification": "KHÁ",
+                "conduct_classification": "TỐT",
+                "document_sha256": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+                "principal_s3_signature": None,
+                "moet_sync_status": "PENDING",
+            },
+        ]
+
+        # SCR-BRD-06: Announcements, Feedbacks & MOET Sync
+        self.announcements = [
+            {
+                "id": "ANN-01",
+                "record_type": "SCHOOL_ANNOUNCEMENT",
+                "title": "Thông báo lịch khóa sổ điểm Học kỳ I năm học 2026-2027 (20/12/2026)",
+                "status": "PUBLISHED",
+                "resolution_directive": None,
+                "created_at": "2026-11-22",
+            },
+            {
+                "id": "FDB-02",
+                "record_type": "FEEDBACK_COMPLAINT",
+                "title": "Kiến nghị bổ sung thêm đèn chiếu sáng khu tự học thư viện tầng 2",
+                "status": "DIRECTED",
+                "resolution_directive": "Giao Ban Cơ sở vật chất kiểm tra và lắp đặt bổ sung trước 30/11/2026.",
+                "created_at": "2026-11-23",
+            },
+        ]
+
+        # SCR-TCH-05 & SCR-STU-03: Student Leave Requests
+        self.leave_requests = [
+            {
+                "id": "LR-2026-01",
+                "student_code": "HS003",
+                "student_name": "Lê Quốc Bảo",
+                "class_id": "12A1",
+                "from_date": "2026-11-25",
+                "to_date": "2026-11-25",
+                "reason": "Khám sức khỏe định kỳ theo giấy triệu tập (đính kèm giấy xác nhận y tế)",
+                "status": "APPROVED",
+            },
+            {
+                "id": "LR-2026-02",
+                "student_code": "HS001",
+                "student_name": "Nguyễn Hải An",
+                "class_id": "12A1",
+                "from_date": "2026-11-28",
+                "to_date": "2026-11-28",
+                "reason": "Tham dự kỳ thi Olympic Toán học cấp Thành phố",
+                "status": "PENDING",
+            },
+        ]
+
+        # SCR-TCH-06 & SCR-STU-05: Teacher-Student Q&A
+        self.qa_threads = [
+            {
+                "id": "QA-101",
+                "class_id": "12A1",
+                "subject_name": "Toán học",
+                "student_name": "Nguyễn Hải An (HS001)",
+                "question_title": "Cách chọn hàm u và dv trong tích phân từng phần chứa hàm logarit?",
+                "question_body": "Thầy ơi, khi biểu thức dưới dấu tích phân có dạng P(x).ln(x)dx thì luôn đặt u = ln(x) đúng không ạ?",
+                "answer_body": "Đúng rồi An nhé! Theo quy tắc ưu tiên 'Nhất lô - Nhì đa - Tam lượng - Tứ mũ', ta đặt u = ln(x) và dv = P(x)dx.",
+                "status": "ANSWERED",
+                "created_at": "2026-11-24T19:20:00+07:00",
+            },
+            {
+                "id": "QA-102",
+                "class_id": "12A1",
+                "subject_name": "Toán học",
+                "student_name": "Trần Minh Châu (HS002)",
+                "question_title": "Thắc mắc về điều kiện tiệm cận xiên của hàm phân thức hữu tỷ",
+                "question_body": "Thầy cho em hỏi khi bậc tử lớn hơn bậc mẫu 1 bậc thì cách tìm tiệm cận xiên nhanh nhất là gì ạ?",
+                "answer_body": None,
+                "status": "OPEN",
+                "created_at": "2026-11-25T08:10:00+07:00",
+            },
+        ]
+
+        # SCR-TCH-04 & SCR-STU-04: Assignments & Materials
         self.assignments = [
             {
                 "assignment_id": "ASN-12A1-MATH-45",
                 "class_id": "12A1",
                 "subject_name": "Toán học",
-                "title": "Bài tập Chuyên đề Tích phân & Ứng dụng hình học",
+                "title": "Bài tập #45: Chuyên đề Tích phân & Ứng dụng hình học",
+                "assignment_type": "HOMEWORK_FILE",
                 "deadline": "2026-11-23T23:59:59+07:00",
+                "late_close_at": "2026-11-26T23:59:59+07:00",
                 "max_attempts": 3,
                 "current_attempts": 1,
                 "penalty_rate": 10.0,
@@ -332,6 +647,7 @@ class MockDatabase:
                     "penalty_percent": 10.0,
                     "raw_score": 9.0,
                     "final_score": 8.1,
+                    "teacher_feedback": "Bài giải chặt chẽ, trình bày rõ ràng. Lưu ý nộp đúng hạn để không bị trừ 10% điểm phạt muộn.",
                 },
             }
         ]
@@ -421,9 +737,11 @@ class MockDatabase:
             "action_type": action_type,
             "target_table": target_table,
             "target_record_id": target_record_id,
+            "before_state": {"pii_masked": True, "compliance": "ND-13/2023/ND-CP"},
             "after_state": after_state,
             "prev_hmac_hash": prev_hash,
             "entry_hmac_hash": entry_hash,
+            "client_ip": "10.24.18.105",
             "created_at": utc_now(),
         }
         self.worm_logs.append(record)
@@ -516,30 +834,44 @@ class ContractMockHandler(BaseHTTPRequestHandler):
         path = parsed.path
         query = parse_qs(parsed.query)
 
+        if path == "/api/v1/screens/catalog":
+            self._send_json(
+                200,
+                {
+                    "total_screens": 28,
+                    "academic_years": MOCK_DB.academic_years,
+                    "classes": MOCK_DB.classes,
+                    "subjects": MOCK_DB.subjects,
+                    "grading_policy": MOCK_DB.grading_policy,
+                    "users": list(MOCK_DB.users.values()),
+                    "auth_sessions": MOCK_DB.auth_sessions,
+                    "workspace_switch_logs": MOCK_DB.workspace_switch_logs,
+                    "batch_jobs": MOCK_DB.batch_jobs,
+                    "facility_budgets": MOCK_DB.facility_budgets,
+                    "digital_transcripts": MOCK_DB.digital_transcripts,
+                    "announcements": MOCK_DB.announcements,
+                    "leave_requests": MOCK_DB.leave_requests,
+                    "qa_threads": MOCK_DB.qa_threads,
+                    "worm_audit_logs": list(reversed(MOCK_DB.worm_logs)),
+                },
+            )
+            return
+
         if path == "/api/v1/admin/overview":
             self._send_json(
                 200,
                 {
-                    "academic_year": {
-                        "code": "2026-2027",
-                        "name": "Năm học 2026 - 2027",
-                        "semester": "Học kỳ I",
-                        "grade_entry_deadline": "2026-12-20T23:59:59+07:00",
-                        "status": "ACTIVE",
-                    },
-                    "grading_policy": {
-                        "oral_weight": 1,
-                        "quiz_15m_weight": 1,
-                        "period_45m_weight": 2,
-                        "final_exam_weight": 3,
-                        "late_submission_default_penalty": 10.0,
-                    },
+                    "academic_years": MOCK_DB.academic_years,
+                    "classes": MOCK_DB.classes,
+                    "subjects": MOCK_DB.subjects,
+                    "grading_policy": MOCK_DB.grading_policy,
                     "users": list(MOCK_DB.users.values()),
+                    "batch_jobs": MOCK_DB.batch_jobs,
                     "external_integrations": [
-                        {"provider_type": "MOET_API", "provider_name": "Trục Liên thông CSDL Ngành Bộ GD&ĐT", "status": "CONNECTED"},
-                        {"provider_type": "VNEID_NDXP", "provider_name": "Định danh Điện tử Quốc gia VNeID Mức 2", "status": "CONNECTED"},
-                        {"provider_type": "PAYMENT_VNPAY", "provider_name": "Cổng Thanh toán VNPAY / MoMo (HMAC-SHA256)", "status": "CONNECTED"},
-                        {"provider_type": "SMS_BRANDNAME", "provider_name": "Cổng SMS Brandname & Zalo ZNS", "status": "CONNECTED"},
+                        {"provider_type": "MOET_API", "provider_name": "Trục Liên thông CSDL Ngành Bộ GD&ĐT", "endpoint": "https://api.moet.gov.vn/v2/sync", "client_id": "MOET-CLIENT-2026", "status": "CONNECTED"},
+                        {"provider_type": "VNEID_NDXP", "provider_name": "Định danh Điện tử Quốc gia VNeID Mức 2", "endpoint": "https://ndxp.vneid.gov.vn/oidc", "client_id": "VNEID-AUTHSHIELD-L2", "status": "CONNECTED"},
+                        {"provider_type": "PAYMENT_VNPAY", "provider_name": "Cổng Thanh toán VNPAY / MoMo (HMAC-SHA256)", "endpoint": "https://pay.vnpay.vn/vpcpay.html", "client_id": "VNPAY-SCHOOL-8812", "status": "CONNECTED"},
+                        {"provider_type": "SMS_BRANDNAME", "provider_name": "Cổng SMS Brandname & Zalo ZNS", "endpoint": "https://zns.zalo.me/api/v2", "client_id": "ZNS-AUTHSHIELD-EDU", "status": "CONNECTED"},
                     ],
                     "worm_audit_logs": list(reversed(MOCK_DB.worm_logs)),
                 },
@@ -547,7 +879,14 @@ class ContractMockHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v1/admin/audit-logs":
-            self._send_json(200, {"logs": list(reversed(MOCK_DB.worm_logs)), "sod03_read_only": True})
+            sub_filter = query.get("subsystem", ["ALL"])[0]
+            acr_filter = query.get("acr", ["ALL"])[0]
+            logs = list(reversed(MOCK_DB.worm_logs))
+            if sub_filter != "ALL":
+                logs = [x for x in logs if x["subsystem_code"] == sub_filter]
+            if acr_filter != "ALL":
+                logs = [x for x in logs if x["acr_level"] == acr_filter]
+            self._send_json(200, {"logs": logs, "sod03_read_only": True, "hmac_chain_verified": True})
             return
 
         if path == "/api/v1/board/statistics":
@@ -569,9 +908,9 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                 {
                     "total_students": 1240,
                     "attendance_rate_today": 98.4,
-                    "locked_grade_sheets": 38,
-                    "total_grade_sheets": 42,
-                    "tuition_collection_rate": 91.5,
+                    "locked_grade_sheets": 86,
+                    "total_grade_sheets": 90,
+                    "tuition_collection_rate": 94.2,
                     "grade_distribution": {
                         "GIOI": 42.5,
                         "KHA": 38.0,
@@ -579,6 +918,9 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                         "YEU": 3.0,
                     },
                     "appeals": MOCK_DB.grade_appeals,
+                    "facility_budgets": MOCK_DB.facility_budgets,
+                    "digital_transcripts": MOCK_DB.digital_transcripts,
+                    "announcements": MOCK_DB.announcements,
                     "moet_sync_status": "SYNCED (1,240 Học bạ điện tử S3)",
                 },
             )
@@ -625,6 +967,8 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                     "grade_sheet": MOCK_DB.grade_sheets.get(class_id),
                     "materials": materials,
                     "appeals": MOCK_DB.grade_appeals,
+                    "leave_requests": MOCK_DB.leave_requests,
+                    "qa_threads": MOCK_DB.qa_threads,
                 },
             )
             return
@@ -663,6 +1007,8 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                     "grades": MOCK_DB.grade_sheets["12A1"]["students"][0],
                     "assignments": MOCK_DB.assignments,
                     "invoices": MOCK_DB.tuition_invoices,
+                    "leave_requests": MOCK_DB.leave_requests,
+                    "qa_threads": MOCK_DB.qa_threads,
                 },
             )
             return
@@ -700,7 +1046,7 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                     423,
                     make_problem_detail(
                         423,
-                        "Account Temporarily Locked (UC-01 Progressive Lockout)",
+                        "Account Temporarily Locked (SCR-AUTH-01 Progressive Lockout)",
                         f"Tài khoản '{username}' đã nhập sai mật khẩu quá ngưỡng và bị khóa lũy tiến 15 phút (HTTP 423 Locked).",
                         "ACCOUNT_PROGRESSIVE_LOCKED",
                     ),
@@ -745,6 +1091,18 @@ class ContractMockHandler(BaseHTTPRequestHandler):
 
             old_ws = user["active_scope"]
             user["active_scope"] = target_ws
+            MOCK_DB.workspace_switch_logs.insert(
+                0,
+                {
+                    "id": len(MOCK_DB.workspace_switch_logs) + 101,
+                    "session_id": "SES-WEB-9981",
+                    "username": username,
+                    "from_workspace": old_ws,
+                    "to_workspace": target_ws,
+                    "issued_context_token_jti": f"ctx-jwt-{uuid.uuid4().hex[:8]}",
+                    "switched_at": utc_now(),
+                },
+            )
             MOCK_DB.append_worm_log(
                 actor_user_id=user["user_id"],
                 actor_role=target_ws,
@@ -769,16 +1127,17 @@ class ContractMockHandler(BaseHTTPRequestHandler):
             username = payload.get("username", "gv_kiem_pho_ht_01")
             method = payload.get("method", "SOFT_HSM_S3")
             action_ctx = payload.get("action_context", "GRADE_LOCK_S3")
+            target_acr = payload.get("target_acr", "S3")
             user = MOCK_DB.users.get(username, MOCK_DB.users["gv_kiem_pho_ht_01"])
-            user["current_acr"] = "S3"
-            sig = f"S3-{method}-{hashlib.sha256(f'{username}:{action_ctx}:{utc_now()}'.encode()).hexdigest()[:16].upper()}"
+            user["current_acr"] = target_acr
+            sig = f"{target_acr}-{method}-{hashlib.sha256(f'{username}:{action_ctx}:{utc_now()}'.encode()).hexdigest()[:16].upper()}"
             MOCK_DB.append_worm_log(
                 actor_user_id=user["user_id"],
                 actor_role=user["active_scope"],
-                acr_level="S3",
+                acr_level=target_acr,
                 subsystem_code="PH1_AUTH",
                 use_case_code="UC-02",
-                action_type="STEP_UP_S3_VERIFIED",
+                action_type=f"STEP_UP_{target_acr}_VERIFIED",
                 target_table="step_up_challenges",
                 target_record_id=username,
                 after_state={"method": method, "action_context": action_ctx, "signature": sig},
@@ -786,7 +1145,7 @@ class ContractMockHandler(BaseHTTPRequestHandler):
             self._send_json(
                 200,
                 {
-                    "current_acr": "S3",
+                    "current_acr": target_acr,
                     "s3_signature": sig,
                     "step_up_s3_expires_at": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat(),
                 },
@@ -817,7 +1176,7 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                     make_problem_detail(
                         403,
                         "Step-Up S3 Required",
-                        "Phê duyệt mở khóa sửa điểm (UC-BRD-06) bắt buộc xác thực chữ ký số mức ACR=S3 (Soft-HSM / FIDO2).",
+                        "Phê duyệt mở khóa sửa điểm (SCR-BRD-04 / UC-BRD-06) bắt buộc xác thực chữ ký số mức ACR=S3 (Soft-HSM / FIDO2).",
                         "STEP_UP_S3_REQUIRED",
                     ),
                     "application/problem+json",
@@ -873,7 +1232,7 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                     make_problem_detail(
                         400,
                         "Max Attempts Exceeded",
-                        f"Đã hết số lượt nộp bài cho phép ({asn['current_attempts']}/{asn['max_attempts']})! (Hình 9 Bước 7)",
+                        f"Đã hết số lượt nộp bài cho phép ({asn['current_attempts']}/{asn['max_attempts']})! (SCR-STU-04 / Hình 9 Bước 7)",
                         "MAX_ATTEMPTS_EXCEEDED",
                     ),
                     "application/problem+json",
@@ -893,6 +1252,7 @@ class ContractMockHandler(BaseHTTPRequestHandler):
                 "penalty_percent": 10.0,
                 "raw_score": 9.0,
                 "final_score": 8.1,
+                "teacher_feedback": "Đã ghi nhận nộp bài mới lên MinIO/S3 kèm SHA-256.",
             }
             asn["last_submission"] = sub
             self._send_json(
@@ -944,7 +1304,7 @@ class ContractMockHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="AuthShield-LMS OpenAPI Contract Mocker V2.1 (6 Subsystems)")
+    parser = argparse.ArgumentParser(description="AuthShield-LMS OpenAPI Contract Mocker V2.1 (28 Screens & 6 Subsystems)")
     parser.add_argument("--spec", default="api/openapi.yaml", help="Path to OpenAPI YAML")
     parser.add_argument("--golden", default="docs/spec/golden/grade_calculation_golden.csv", help="Path to Golden CSV")
     parser.add_argument("--validate", action="store_true", help="Validate contract and golden dataset")
@@ -960,7 +1320,7 @@ def main():
 
     if args.serve:
         server = HTTPServer(("0.0.0.0", args.port), ContractMockHandler)
-        print(f"AuthShield-LMS Contract Mocker listening on http://127.0.0.1:{args.port}")
+        print(f"AuthShield-LMS Contract Mocker (28 Screens) listening on http://127.0.0.1:{args.port}")
         server.serve_forever()
 
 

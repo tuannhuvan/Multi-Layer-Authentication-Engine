@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import {
+  DEFAULT_SCREEN_BY_SCOPE,
   GradeAppealItem,
+  MASTER_SITEMAP_28,
   PRESET_ACCOUNTS,
   ProblemDetail,
+  ScreenCode,
   StudentGradeRow,
   UserSession,
   WorkspaceScope,
@@ -12,6 +15,7 @@ import {
 } from './services/api';
 import { WorkspaceSwitcher } from './components/workspace-switcher/WorkspaceSwitcher';
 import { StepUpS3Modal } from './components/common/StepUpS3Modal';
+import { AuthPortalZone } from './workspaces/auth/AuthPortalZone';
 import { AdminWorkspace } from './workspaces/admin/AdminWorkspace';
 import { BoardWorkspace } from './workspaces/board/BoardWorkspace';
 import { TeacherWorkspace } from './workspaces/teacher/TeacherWorkspace';
@@ -63,6 +67,21 @@ const INITIAL_STUDENTS: StudentGradeRow[] = [
     attendance_present: '43/45 tiết',
     status: 'DRAFT',
   },
+  {
+    student_id: '44444444-5555-6666-7777-888888888807',
+    student_code: 'HS004',
+    full_name: 'Phạm Hoàng Long',
+    tx1: 4.5,
+    tx2: 4.0,
+    exempt_tx2: false,
+    midterm: 4.5,
+    final_exam: 4.5,
+    average_score: 4.4,
+    academic_rank: 'YEU',
+    conduct_grade: 'ĐẠT',
+    attendance_present: '40/45 tiết',
+    status: 'DRAFT',
+  },
 ];
 
 const INITIAL_APPEALS: GradeAppealItem[] = [
@@ -100,6 +119,7 @@ const INITIAL_WORM_LOGS: WormAuditEntry[] = [
     action_type: 'CREATE_APPEAL_MAKER',
     target_table: 'grade_appeals',
     target_record_id: 'GA-2026-089',
+    before_state: { pii_masked: true, old_score: 6.5 },
     after_state: { old_score: 6.5, proposed_new_score: 8.0, status: 'PENDING_APPROVAL' },
     prev_hmac_hash: '6f4b98d1a02c781239481029384710293847102938471029384710293847a1b2',
     entry_hmac_hash: '9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d',
@@ -115,6 +135,7 @@ const INITIAL_WORM_LOGS: WormAuditEntry[] = [
     action_type: 'ASSIGN_DUAL_ROLE',
     target_table: 'user_roles',
     target_record_id: 'gv_kiem_pho_ht_01',
+    before_state: { pii_masked: true, roles: [] },
     after_state: { roles: ['ROLE_BOARD', 'ROLE_TEACHER'], no_role_duplication: true },
     prev_hmac_hash: '0000000000000000000000000000000000000000000000000000000000000000',
     entry_hmac_hash: '6f4b98d1a02c781239481029384710293847102938471029384710293847a1b2',
@@ -124,6 +145,10 @@ const INITIAL_WORM_LOGS: WormAuditEntry[] = [
 
 export const App: React.FC = () => {
   const [session, setSession] = useState<UserSession>(PRESET_ACCOUNTS.gv_kiem_pho_ht_01);
+  const [academicContext, setAcademicContext] = useState<string>('2026-2027-HK1');
+  const [activeScreen, setActiveScreen] = useState<ScreenCode>('SCR-TCH-02');
+  const [showAll28InSidebar, setShowAll28InSidebar] = useState<boolean>(true);
+
   const [selectedClassId, setSelectedClassId] = useState<string>('12A1');
   const [students, setStudents] = useState<StudentGradeRow[]>(INITIAL_STUDENTS);
   const [sheetLockedS3, setSheetLockedS3] = useState<boolean>(false);
@@ -133,7 +158,10 @@ export const App: React.FC = () => {
   const [tuitionPaid, setTuitionPaid] = useState<boolean>(false);
 
   const [stepUpModalOpen, setStepUpModalOpen] = useState<boolean>(false);
+  const [stepUpTargetAcr, setStepUpTargetAcr] = useState<'S2' | 'S3'>('S3');
   const [stepUpContext, setStepUpContext] = useState<string>('GRADE_LOCK_S3');
+  const [pendingStepUpCallback, setPendingStepUpCallback] = useState<(() => void) | null>(null);
+
   const [alertBanner, setAlertBanner] = useState<{
     type: 'success' | 'error';
     title: string;
@@ -141,6 +169,9 @@ export const App: React.FC = () => {
     traceId?: string;
     errorCode?: string;
   } | null>(null);
+
+  const currentScreenDef =
+    MASTER_SITEMAP_28.find((s) => s.code === activeScreen) || MASTER_SITEMAP_28[0];
 
   const pushWormLog = (
     useCaseCode: string,
@@ -166,6 +197,7 @@ export const App: React.FC = () => {
         action_type: actionType,
         target_table: targetTable,
         target_record_id: targetId,
+        before_state: { pii_masked: true, compliance: 'ND-13/2023/ND-CP' },
         after_state: afterState,
         prev_hmac_hash: prevHash,
         entry_hmac_hash: randomHex,
@@ -185,19 +217,23 @@ export const App: React.FC = () => {
     });
   };
 
+  const notifySuccess = (title: string, detail: string) => {
+    setAlertBanner({ type: 'success', title, detail });
+  };
+
   const handleSelectPresetAccount = (username: string) => {
     const acc = PRESET_ACCOUNTS[username];
     if (!acc) return;
     setSession({ ...acc });
     setSelectedClassId('12A1');
-    setAlertBanner({
-      type: 'success',
-      title: `UC-01 · Đã chuyển phiên SSO sang '${acc.full_name}'`,
-      detail: `Roles: [${acc.roles.join(', ')}] · Active Workspace: ${acc.active_scope} · ACR: ${acc.current_acr}`,
-    });
+    setActiveScreen(DEFAULT_SCREEN_BY_SCOPE[acc.active_scope]);
+    notifySuccess(
+      `UC-01 · Đã chuyển phiên SSO sang '${acc.full_name}'`,
+      `Roles: [${acc.roles.join(', ')}] · Active Workspace: ${acc.active_scope} · Trang mặc định: ${DEFAULT_SCREEN_BY_SCOPE[acc.active_scope]}`
+    );
   };
 
-  const handleSwitchWorkspace = async (target: WorkspaceScope) => {
+  const handleSwitchWorkspace = async (target: WorkspaceScope, targetScreen?: ScreenCode) => {
     const roleMap: Record<WorkspaceScope, string> = {
       ADMIN: 'ROLE_ADMIN',
       BOARD: 'ROLE_BOARD',
@@ -210,7 +246,7 @@ export const App: React.FC = () => {
         type: 'https://authshield.edu.vn/errors/workspace_role_missing',
         title: 'Workspace Switch Denied (PEP Guard)',
         status: 403,
-        detail: `Tài khoản '${session.username}' chỉ sở hữu [${session.roles.join(', ')}], không có quyền chuyển sang góc '${target}' (${reqRole}).`,
+        detail: `Tài khoản '${session.username}' chỉ sở hữu [${session.roles.join(', ')}], không có quyền chuyển sang góc '${target}' (${reqRole}). Chọn tài khoản phù hợp ở góc phải Header để xem phân khu này!`,
         error_code: 'WORKSPACE_ROLE_MISSING',
         traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
       });
@@ -223,20 +259,55 @@ export const App: React.FC = () => {
     });
 
     const oldScope = session.active_scope;
+    const nextScreen = targetScreen || DEFAULT_SCREEN_BY_SCOPE[target];
     setSession((prev) => ({
       ...prev,
       active_scope: target,
       access_token: `eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.${prev.username}.${target}.${prev.current_acr}`,
     }));
+    setActiveScreen(nextScreen);
     pushWormLog('UC-04', 'PH1_AUTH', 'WORKSPACE_SWITCH', 'workspace_switch_logs', session.username, {
       from_workspace: oldScope,
       to_workspace: target,
     });
-    setAlertBanner({
-      type: 'success',
-      title: `UC-04 · Đã chuyển góc làm việc: ${oldScope} → ${target}`,
-      detail: `API Gateway đã cấp Context Token mới với active_scope="${target}" (Hình 7 Sequence 5.1).`,
-    });
+    notifySuccess(
+      `UC-04 · Đã chuyển góc làm việc: ${oldScope} → ${target} (${nextScreen})`,
+      `API Gateway đã cấp Context Token mới với Header X-Workspace-Context: ${target} (Hình 7 Sequence 5.1).`
+    );
+  };
+
+  const handleSelectSidebarScreen = (scr: (typeof MASTER_SITEMAP_28)[number]) => {
+    if (scr.zone === 'AUTH') {
+      setActiveScreen(scr.code);
+      return;
+    }
+    if (scr.zone !== session.active_scope) {
+      const roleMap: Record<WorkspaceScope, string> = {
+        ADMIN: 'ROLE_ADMIN',
+        BOARD: 'ROLE_BOARD',
+        TEACHER: 'ROLE_TEACHER',
+        STUDENT: 'ROLE_STUDENT',
+      };
+      const neededRole = roleMap[scr.zone];
+      if (session.roles.includes(neededRole)) {
+        handleSwitchWorkspace(scr.zone, scr.code);
+        return;
+      }
+      // Auto-switch preset account for smooth 28-screen exploration while logging notice
+      const matchingAccount = Object.values(PRESET_ACCOUNTS).find(
+        (a) => a.active_scope === scr.zone
+      );
+      if (matchingAccount) {
+        setSession({ ...matchingAccount });
+        setActiveScreen(scr.code);
+        notifySuccess(
+          `Đã chuyển sang '${matchingAccount.full_name}' để mở ${scr.code}`,
+          `Route: ${scr.route} · Use Case: ${scr.useCases}`
+        );
+      }
+      return;
+    }
+    setActiveScreen(scr.code);
   };
 
   const handleTriggerLockoutDemo = async () => {
@@ -252,29 +323,48 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleConfirmStepUp = async (method: 'SOFT_HSM_S3' | 'FIDO2_PKI_S3', pin: string) => {
+  const openStepUpModal = (
+    targetAcr: 'S2' | 'S3',
+    contextLabel: string,
+    onVerified?: () => void
+  ) => {
+    setStepUpTargetAcr(targetAcr);
+    setStepUpContext(contextLabel);
+    setPendingStepUpCallback(() => onVerified || null);
+    setStepUpModalOpen(true);
+  };
+
+  const handleConfirmStepUp = async (
+    targetAcr: 'S2' | 'S3',
+    method: 'TOTP_S2' | 'SMS_OTP_S2' | 'SOFT_HSM_S3' | 'FIDO2_PKI_S3',
+    pinOrOtp: string
+  ) => {
     await callMockerApi('/api/auth/step-up/s3', session, {
       method: 'POST',
       body: JSON.stringify({
         username: session.username,
+        target_acr: targetAcr,
         method,
-        pin_or_passkey: pin,
+        pin_or_passkey: pinOrOtp,
         action_context: stepUpContext,
       }),
     });
-    const sig = `S3-${method}-${Math.random().toString(16).slice(2, 10).toUpperCase()}`;
-    setSession((prev) => ({ ...prev, current_acr: 'S3', s3_signature: sig }));
+    const sig = `${targetAcr}-${method}-${Math.random().toString(16).slice(2, 10).toUpperCase()}`;
+    setSession((prev) => ({ ...prev, current_acr: targetAcr, s3_signature: sig }));
     setStepUpModalOpen(false);
-    pushWormLog('UC-02', 'PH1_AUTH', 'STEP_UP_S3_VERIFIED', 'step_up_challenges', session.username, {
+    pushWormLog('UC-02', 'PH1_AUTH', `STEP_UP_${targetAcr}_VERIFIED`, 'step_up_challenges', session.username, {
       method,
       action_context: stepUpContext,
       signature: sig,
     });
-    setAlertBanner({
-      type: 'success',
-      title: 'UC-02 · Đã nâng cấp phiên lên ACR=S3 (Soft-HSM / FIDO2)',
-      detail: `Chữ ký số S3: ${sig}. Bạn có thể thực hiện khóa sổ điểm, ký học bạ và phê duyệt phúc khảo Checker.`,
-    });
+    notifySuccess(
+      `UC-02 · Đã nâng cấp phiên lên ACR=${targetAcr} (${method})`,
+      `Chữ ký / Xác thực: ${sig}.`
+    );
+    if (pendingStepUpCallback) {
+      pendingStepUpCallback();
+      setPendingStepUpCallback(null);
+    }
   };
 
   const handleSelectTeacherClass = async (classId: string) => {
@@ -334,15 +424,9 @@ export const App: React.FC = () => {
 
   const handleLockGradeSheetS3 = () => {
     if (session.current_acr !== 'S3') {
-      setStepUpContext('GRADE_LOCK_S3 (UC-TCH-07)');
-      setStepUpModalOpen(true);
-      showProblemAlert({
-        type: 'https://authshield.edu.vn/errors/step_up_s3_required',
-        title: 'Step-Up S3 Required (UC-TCH-07)',
-        status: 403,
-        detail: 'Khóa bảng điểm chính thức yêu cầu chữ ký số ACR=S3 (Soft-HSM / FIDO2). Vui lòng xác thực trên hộp thoại Step-Up.',
-        error_code: 'STEP_UP_S3_REQUIRED',
-        traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
+      openStepUpModal('S3', 'GRADE_LOCK_S3 (SCR-TCH-02 / UC-TCH-07)', () => {
+        setSheetLockedS3(true);
+        setStudents((prev) => prev.map((s) => ({ ...s, status: 'LOCKED_S3' })));
       });
       return;
     }
@@ -352,11 +436,10 @@ export const App: React.FC = () => {
       class_id: '12A1',
       signature: session.s3_signature,
     });
-    setAlertBanner({
-      type: 'success',
-      title: 'UC-TCH-07 · Đã ký số S3 khóa cứng bảng điểm Lớp 12A1',
-      detail: 'Mọi chỉnh sửa sau thời điểm này bắt buộc phải đi qua quy trình Phúc khảo Maker-Checker 24h (Hình 8).',
-    });
+    notifySuccess(
+      'UC-TCH-07 · Đã ký số S3 khóa cứng bảng điểm Lớp 12A1',
+      'Mọi chỉnh sửa sau thời điểm này bắt buộc phải đi qua quy trình Phúc khảo Maker-Checker 24h (SCR-TCH-03 & SCR-BRD-04).'
+    );
   };
 
   const handleCreateMakerAppeal = (
@@ -393,24 +476,16 @@ export const App: React.FC = () => {
       student_code: studentCode,
       proposed_new_score: newScore,
     });
-    setAlertBanner({
-      type: 'success',
-      title: `UC-18 / UC-TCH-08 · Đã tạo đơn đề nghị sửa điểm ${code} (Maker)`,
-      detail: 'Chuyển sang Góc Quản Lý (Ban Lãnh đạo - Tài khoản Hiệu Trưởng) để phê duyệt mở khóa 24 giờ.',
-    });
+    notifySuccess(
+      `SCR-TCH-03 / UC-TCH-08 · Đã tạo đơn đề nghị mở khóa sửa điểm ${code} (Maker)`,
+      'Chuyển sang SCR-BRD-04 (Tài khoản Hiệu Trưởng) để phê duyệt mở khóa 24 giờ.'
+    );
   };
 
   const handleApproveAppealChecker = async (appealCode: string, simulateSelfApprovalSod02: boolean) => {
     if (session.current_acr !== 'S3') {
-      setStepUpContext(`APPEAL_APPROVE_S3 (${appealCode})`);
-      setStepUpModalOpen(true);
-      showProblemAlert({
-        type: 'https://authshield.edu.vn/errors/step_up_s3_required',
-        title: 'Step-Up S3 Required (UC-BRD-06 Checker)',
-        status: 403,
-        detail: 'Ban Lãnh đạo (Checker) phê duyệt mở khóa sửa điểm bắt buộc phải ký số mức ACR=S3.',
-        error_code: 'STEP_UP_S3_REQUIRED',
-        traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
+      openStepUpModal('S3', `APPEAL_APPROVE_S3 (${appealCode})`, () => {
+        // user can click approve again or we auto-trigger
       });
       return;
     }
@@ -458,203 +533,294 @@ export const App: React.FC = () => {
       checker_sig: checkerSig,
       window_hours: 24,
     });
-    setAlertBanner({
-      type: 'success',
-      title: `UC-11 / UC-BRD-06 · Đã phê duyệt đơn ${appealCode} & Mở khóa sửa điểm trong 24 giờ!`,
-      detail: `Đã kiểm chứng SoD-02 (Maker ≠ Checker) và lưu chữ ký kép (Maker Sig + Checker Sig ${checkerSig}) vào WORM Audit.`,
-    });
+    notifySuccess(
+      `SCR-BRD-04 / UC-BRD-06 · Đã phê duyệt đơn ${appealCode} & Mở khóa sửa điểm 24 giờ!`,
+      `Đã kiểm chứng SoD-02 (Maker ≠ Checker) và lưu chữ ký kép (Maker Sig + Checker Sig ${checkerSig}) vào WORM Audit.`
+    );
   };
+
+  const zones: { key: 'AUTH' | WorkspaceScope; label: string; badgeColor: string }[] = [
+    { key: 'AUTH', label: 'Phân khu 0: Cổng SSO (4 Trang)', badgeColor: 'text-amber-300' },
+    { key: 'ADMIN', label: 'Phân khu 1: Admin (6 Trang)', badgeColor: 'text-sky-300' },
+    { key: 'BOARD', label: 'Phân khu 2: Ban Lãnh Đạo (6 Trang)', badgeColor: 'text-purple-300' },
+    { key: 'TEACHER', label: 'Phân khu 3: Giáo Viên (6 Trang)', badgeColor: 'text-emerald-300' },
+    { key: 'STUDENT', label: 'Phân khu 4: Học Sinh (6 Trang)', badgeColor: 'text-orange-300' },
+  ];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
+      {/* Global Top Bar (4 Security Components) */}
       <WorkspaceSwitcher
         session={session}
-        onSwitchWorkspace={handleSwitchWorkspace}
-        onSelectPresetAccount={handleSelectPresetAccount}
-        onOpenStepUpModal={() => {
-          setStepUpContext('MANUAL_STEP_UP_S3');
-          setStepUpModalOpen(true);
+        academicContext={academicContext}
+        activeScreen={activeScreen}
+        onChangeAcademicContext={(ctx) => {
+          setAcademicContext(ctx);
+          notifySuccess(
+            'Đã đổi Ngữ cảnh Năm học & Học kỳ Toàn cục',
+            `Toàn bộ dữ liệu trên trang ${activeScreen} đã tự động tải lại theo kỳ ${ctx}.`
+          );
         }}
-        onTriggerLockoutDemo={handleTriggerLockoutDemo}
+        onSwitchWorkspace={(target) => handleSwitchWorkspace(target)}
+        onSelectPresetAccount={handleSelectPresetAccount}
+        onOpenStepUpModal={(acr, ctx) => openStepUpModal(acr, ctx)}
+        onOpenAuthZoneScreen={(code) => setActiveScreen(code)}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {/* RFC 9457 ProblemDetail / Success Alert Notification */}
-        {alertBanner && (
-          <div
-            className={`mb-6 flex items-start justify-between gap-4 rounded-2xl border p-4 shadow-lg ${
-              alertBanner.type === 'error'
-                ? 'border-rose-500/50 bg-rose-950/40 text-rose-100'
-                : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-100'
-            }`}
-          >
-            <div className="space-y-1 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold">{alertBanner.title}</span>
-                {alertBanner.errorCode && (
-                  <span className="rounded bg-rose-500/30 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-200">
-                    {alertBanner.errorCode}
-                  </span>
-                )}
-                {alertBanner.traceId && (
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-sky-300">
-                    RFC 9457 traceId: {alertBanner.traceId}
-                  </span>
-                )}
+      {/* Global App Shell: Dynamic Left Sidebar (28 Screens) + Main Workspace Canvas */}
+      <div className="mx-auto flex max-w-[1600px] flex-col lg:flex-row">
+        {/* Dynamic Left Sidebar */}
+        <aside className="w-full shrink-0 border-b border-slate-800 bg-slate-900/60 p-4 lg:min-h-[calc(100vh-76px)] lg:w-80 lg:border-b-0 lg:border-r">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <div className="text-xs font-extrabold uppercase tracking-wider text-white">
+                Master Sitemap (28 Trang)
               </div>
-              <p className="text-slate-200">{alertBanner.detail}</p>
+              <div className="text-[11px] text-slate-400">
+                5 Phân khu · Bấm chọn trang bất kỳ
+              </div>
             </div>
             <button
-              onClick={() => setAlertBanner(null)}
-              className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
+              onClick={() => setShowAll28InSidebar(!showAll28InSidebar)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-semibold text-sky-300"
             >
-              Đóng
+              {showAll28InSidebar ? 'Thu theo Scope' : 'Hiện đủ 28 trang'}
             </button>
           </div>
-        )}
 
-        {/* Render Active Workspace */}
-        {session.active_scope === 'ADMIN' && (
-          <AdminWorkspace
-            session={session}
-            wormLogs={wormLogs}
-            onTestSod01Violation={async () => {
-              const res = await callMockerApi('/api/v1/classes/12A1/grades', session, {
-                method: 'PUT',
-                body: JSON.stringify({
-                  student_code: 'HS001',
-                  class_id: '12A1',
-                  tx1: 10,
-                  tx2: 10,
-                  midterm: 10,
-                  final_exam: 10,
-                }),
-              });
-              if (!res.ok && res.problem) {
-                pushWormLog('SOD_01_BLOCK', 'PH2_ADMIN', 'ACCESS_DENIED_403', 'exam_grades', 'HS001', {
-                  reason: 'Admin isolated from editing grades (SoD-01)',
-                });
-                showProblemAlert(res.problem);
-              }
-            }}
-            onTestWormTamperViolation={() => {
-              showProblemAlert({
-                type: 'https://authshield.edu.vn/errors/sod_03_worm_violation',
-                title: 'SoD-03 WORM Immutable Audit Violation',
-                status: 403,
-                detail:
-                  'SOD_03_WORM_VIOLATION: Nhật ký kiểm toán WORM là bất biến (READ-ONLY). Quyền UPDATE/DELETE đã bị REVOKE ở tầng CSDL!',
-                error_code: 'SOD_03_WORM_IMMUTABLE',
-                traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
-              });
-            }}
-          />
-        )}
-
-        {session.active_scope === 'BOARD' && (
-          <BoardWorkspace
-            session={session}
-            appeals={appeals}
-            onApproveAppealChecker={handleApproveAppealChecker}
-            onSignTranscriptS3={() => {
-              if (session.current_acr !== 'S3') {
-                setStepUpContext('TRANSCRIPT_SIGN_S3 (UC-BRD-07)');
-                setStepUpModalOpen(true);
-                return;
-              }
-              pushWormLog(
-                'UC-BRD-07',
-                'PH4_EXAM',
-                'SIGN_ELECTRONIC_TRANSCRIPT_S3',
-                'digital_transcripts_diplomas',
-                'HB-2026-12A1',
-                { signed_count: 45, moet_sync: 'SYNCED' }
-              );
-              setAlertBanner({
-                type: 'success',
-                title: 'UC-12 / UC-BRD-07 · Đã ký số S3 Học bạ điện tử & Đồng bộ CSDL Ngành Bộ GD&ĐT',
-                detail: 'Mã băm SHA-256 của 45 tệp PDF Học bạ đã được niêm phong vào kho WORM Audit.',
-              });
-            }}
-          />
-        )}
-
-        {session.active_scope === 'TEACHER' && (
-          <TeacherWorkspace
-            session={session}
-            selectedClassId={selectedClassId}
-            students={students}
-            sheetLockedS3={sheetLockedS3}
-            onSelectClass={handleSelectTeacherClass}
-            onUpdateStudentGrade={handleUpdateStudentGrade}
-            onLockGradeSheetS3={handleLockGradeSheetS3}
-            onCreateMakerAppeal={handleCreateMakerAppeal}
-          />
-        )}
-
-        {session.active_scope === 'STUDENT' && (
-          <StudentWorkspace
-            session={session}
-            attemptsUsed={attemptsUsed}
-            maxAttempts={3}
-            tuitionPaid={tuitionPaid}
-            onSubmitAssignment={() => {
-              if (attemptsUsed >= 3) {
-                showProblemAlert({
-                  type: 'https://authshield.edu.vn/errors/max_attempts_exceeded',
-                  title: 'Max Attempts Exceeded (Hình 9 Bước 7)',
-                  status: 400,
-                  detail: 'Đã hết số lượt nộp bài cho phép (3/3 lượt)! Hệ thống chống ghi đè sau khi đạt trần.',
-                  error_code: 'MAX_ATTEMPTS_EXCEEDED',
-                  traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
-                });
-                return;
-              }
-              const nextAttempt = attemptsUsed + 1;
-              setAttemptsUsed(nextAttempt);
-              setAlertBanner({
-                type: 'success',
-                title: `UC-20 / UC-STU-07 · Nộp bài lần ${nextAttempt}/3 thành công! (Ghi nhận nộp muộn 30 phút, trừ 10% điểm)`,
-                detail:
-                  'Tệp bài làm đã lưu vào MinIO/S3 kèm mã băm SHA-256. Điểm gốc 9.0 → Điểm sau trừ phạt muộn: 8.1.',
-              });
-            }}
-            onPayTuitionVnpay={() => {
-              setTuitionPaid(true);
-              pushWormLog(
-                'UC-STU-12',
-                'PH5_LMS_FIN',
-                'TUITION_PAYMENT_VNPAY_HMAC',
-                'tuition_payments',
-                'INV-2026-HK1-HS001',
-                { amount_paid: 1500000, e_receipt: 'EREC-VNPAY-2026-8812' }
-              );
-              setAlertBanner({
-                type: 'success',
-                title: 'UC-21 / UC-STU-12..13 · Thanh toán học phí 1,500,000 VNĐ thành công qua VNPAY!',
-                detail: 'Đã đối soát chữ ký Webhook HMAC-SHA256 và phát hành Biên lai điện tử EREC-VNPAY-2026-8812.',
-              });
-            }}
-            onTestStudentIdorViolation={async () => {
-              const res = await callMockerApi('/api/v1/student/portal?studentCode=HS002', session);
-              if (!res.ok && res.problem) {
-                pushWormLog(
-                  'UC-STU-01',
-                  'PH5_LMS_FIN',
-                  'ACCESS_DENIED_403',
-                  'student_profiles',
-                  'HS002',
-                  { reason: 'Gateway Anti-IDOR student_id != token.sub' }
+          <div className="mt-3 space-y-4 max-h-[calc(100vh-150px)] overflow-y-auto pr-1">
+            {zones
+              .filter((z) => showAll28InSidebar || z.key === 'AUTH' || z.key === session.active_scope)
+              .map((z) => {
+                const screens = MASTER_SITEMAP_28.filter((s) => s.zone === z.key);
+                return (
+                  <div key={z.key} className="space-y-1">
+                    <div className={`px-2 text-[11px] font-extrabold uppercase ${z.badgeColor}`}>
+                      {z.label}
+                    </div>
+                    {screens.map((scr) => {
+                      const isSelected = activeScreen === scr.code;
+                      return (
+                        <button
+                          key={scr.code}
+                          onClick={() => handleSelectSidebarScreen(scr)}
+                          className={`w-full rounded-xl px-2.5 py-2 text-left text-xs transition ${
+                            isSelected
+                              ? 'bg-sky-600 text-white shadow-md'
+                              : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono font-bold">
+                              {scr.code}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.2 text-[10px] font-bold ${
+                                isSelected
+                                  ? 'bg-black/30 text-white'
+                                  : scr.requiredAcr === 'S3'
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-slate-800 text-slate-400'
+                              }`}
+                            >
+                              ACR:{scr.requiredAcr}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 truncate font-medium">
+                            {scr.shortTitle}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
-                showProblemAlert(res.problem);
-              }
-            }}
-          />
-        )}
-      </main>
+              })}
+          </div>
+        </aside>
 
+        {/* Main Workspace Canvas */}
+        <main className="flex-1 p-4 sm:p-6">
+          {/* Active Screen Metadata Header Card */}
+          <div className="mb-5 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-lg bg-sky-500/20 px-2.5 py-1 font-mono font-black text-sky-300">
+                  {currentScreenDef.code}
+                </span>
+                <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-mono text-emerald-300">
+                  Route: {currentScreenDef.route}
+                </span>
+                <span className="rounded-lg bg-slate-800 px-2.5 py-1 text-purple-300">
+                  Use Case: <b>{currentScreenDef.useCases}</b>
+                </span>
+                <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-mono text-amber-300">
+                  DB: {currentScreenDef.tables}
+                </span>
+              </div>
+              <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-0.5 font-semibold text-amber-200">
+                🛡️ {currentScreenDef.securityNote}
+              </span>
+            </div>
+            <h1 className="mt-2 text-lg font-extrabold text-white">
+              {currentScreenDef.title}
+            </h1>
+          </div>
+
+          {/* RFC 9457 ProblemDetail / Success Alert Notification */}
+          {alertBanner && (
+            <div
+              className={`mb-5 flex items-start justify-between gap-4 rounded-2xl border p-4 shadow-lg ${
+                alertBanner.type === 'error'
+                  ? 'border-rose-500/50 bg-rose-950/40 text-rose-100'
+                  : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-100'
+              }`}
+            >
+              <div className="space-y-1 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold">{alertBanner.title}</span>
+                  {alertBanner.errorCode && (
+                    <span className="rounded bg-rose-500/30 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-200">
+                      {alertBanner.errorCode}
+                    </span>
+                  )}
+                  {alertBanner.traceId && (
+                    <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                      RFC 9457 traceId: {alertBanner.traceId}
+                    </span>
+                  )}
+                </div>
+                <p className="text-slate-200">{alertBanner.detail}</p>
+              </div>
+              <button
+                onClick={() => setAlertBanner(null)}
+                className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+
+          {/* Render Zone 0 (SCR-AUTH-01..04) */}
+          {currentScreenDef.zone === 'AUTH' && (
+            <AuthPortalZone
+              activeScreen={activeScreen}
+              session={session}
+              onSelectScreen={(code) => setActiveScreen(code)}
+              onLoginSuccess={(u) => handleSelectPresetAccount(u)}
+              onSwitchWorkspace={(ws) => handleSwitchWorkspace(ws)}
+              onTriggerLockout423={handleTriggerLockoutDemo}
+              onOpenStepUpModal={(acr, ctx) => openStepUpModal(acr, ctx)}
+              onNotify={notifySuccess}
+            />
+          )}
+
+          {/* Render Zone 1 (SCR-ADM-01..06) */}
+          {currentScreenDef.zone === 'ADMIN' && (
+            <AdminWorkspace
+              activeScreen={activeScreen}
+              session={session}
+              wormLogs={wormLogs}
+              onRequireStepUpS3={(ctx, cb) => openStepUpModal('S3', ctx, cb)}
+              onNotify={notifySuccess}
+            />
+          )}
+
+          {/* Render Zone 2 (SCR-BRD-01..06) */}
+          {currentScreenDef.zone === 'BOARD' && (
+            <BoardWorkspace
+              activeScreen={activeScreen}
+              session={session}
+              appeals={appeals}
+              onApproveAppealChecker={handleApproveAppealChecker}
+              onRequireStepUpS3={(ctx, cb) => openStepUpModal('S3', ctx, cb)}
+              onNotify={notifySuccess}
+            />
+          )}
+
+          {/* Render Zone 3 (SCR-TCH-01..06) */}
+          {currentScreenDef.zone === 'TEACHER' && (
+            <TeacherWorkspace
+              activeScreen={activeScreen}
+              session={session}
+              selectedClassId={selectedClassId}
+              students={students}
+              appeals={appeals}
+              sheetLockedS3={sheetLockedS3}
+              onSelectClass={handleSelectTeacherClass}
+              onUpdateStudentGrade={handleUpdateStudentGrade}
+              onLockGradeSheetS3={handleLockGradeSheetS3}
+              onCreateMakerAppeal={handleCreateMakerAppeal}
+              onNotify={notifySuccess}
+            />
+          )}
+
+          {/* Render Zone 4 (SCR-STU-01..06) */}
+          {currentScreenDef.zone === 'STUDENT' && (
+            <StudentWorkspace
+              activeScreen={activeScreen}
+              session={session}
+              attemptsUsed={attemptsUsed}
+              maxAttempts={3}
+              tuitionPaid={tuitionPaid}
+              onSubmitAssignment={() => {
+                if (attemptsUsed >= 3) {
+                  showProblemAlert({
+                    type: 'https://authshield.edu.vn/errors/max_attempts_exceeded',
+                    title: 'Max Attempts Exceeded (SCR-STU-04 / Hình 9 Bước 7)',
+                    status: 400,
+                    detail: 'Đã hết số lượt nộp bài cho phép (3/3 lượt)!',
+                    error_code: 'MAX_ATTEMPTS_EXCEEDED',
+                    traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
+                  });
+                  return;
+                }
+                const next = attemptsUsed + 1;
+                setAttemptsUsed(next);
+                notifySuccess(
+                  `SCR-STU-04 · Nộp bài lần ${next}/3 thành công! (Nộp muộn 30 phút, trừ 10% điểm)`,
+                  'Tệp bài làm đã lưu vào MinIO/S3 kèm mã băm SHA-256. Điểm gốc 9.0 → Sau trừ phạt: 8.1.'
+                );
+              }}
+              onPayTuitionVnpay={() => {
+                setTuitionPaid(true);
+                pushWormLog(
+                  'UC-STU-12',
+                  'PH5_LMS_FIN',
+                  'TUITION_PAYMENT_VNPAY_HMAC',
+                  'tuition_payments',
+                  'INV-2026-HK1-HS001',
+                  { amount_paid: 1500000, e_receipt: 'EREC-VNPAY-2026-8812' }
+                );
+                notifySuccess(
+                  'SCR-STU-06 · Thanh toán học phí 1,500,000 VNĐ thành công qua VNPAY!',
+                  'Đã đối soát chữ ký Webhook HMAC-SHA256 và phát hành Biên lai điện tử EREC-VNPAY-2026-8812.'
+                );
+              }}
+              onTestStudentIdorViolation={async () => {
+                const res = await callMockerApi('/api/v1/student/portal?studentCode=HS002', session);
+                if (!res.ok && res.problem) {
+                  pushWormLog(
+                    'UC-STU-01',
+                    'PH5_LMS_FIN',
+                    'ACCESS_DENIED_403',
+                    'student_profiles',
+                    'HS002',
+                    { reason: 'Gateway Anti-IDOR student_id != token.sub' }
+                  );
+                  showProblemAlert(res.problem);
+                }
+              }}
+              onRequireStepUpS2={(ctx, cb) => openStepUpModal('S2', ctx, cb)}
+              onNotify={notifySuccess}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Global Step-Up S2 / S3 Modal */}
       <StepUpS3Modal
         isOpen={stepUpModalOpen}
+        targetAcr={stepUpTargetAcr}
         actionContext={stepUpContext}
         onClose={() => setStepUpModalOpen(false)}
         onConfirmStepUp={handleConfirmStepUp}
