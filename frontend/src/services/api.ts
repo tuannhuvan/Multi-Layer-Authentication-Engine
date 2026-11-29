@@ -412,6 +412,8 @@ export interface UserSession {
   account_status?: 'ACTIVE' | 'TEMP_LOCKED' | 'PERM_LOCKED';
   access_token: string;
   s3_signature?: string;
+  login_portal?: 'STAFF_STUDENT' | 'PARENTS';
+  linked_student_code?: string;
 }
 
 export interface StudentGradeRow {
@@ -578,6 +580,30 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     failed_login_count: 0,
     account_status: 'ACTIVE',
     access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.hs_nguyen_an_12a1.STUDENT.S1',
+    login_portal: 'STAFF_STUDENT',
+  },
+  ph_nguyen_van_hai: {
+    user_id: '55555555-6666-7777-8888-999999999905',
+    username: 'ph_nguyen_van_hai',
+    full_name: 'Ông Nguyễn Văn Hải (Phụ huynh HS Nguyễn Hải An - 12A1)',
+    email: 'hai.nv.parent@gmail.com',
+    phone_number: '0912345678',
+    vneid_identifier: 'VNEID-001078005544',
+    roles: ['ROLE_STUDENT'],
+    active_scope: 'STUDENT',
+    current_acr: 'S2',
+    assigned_classes: ['12A1'],
+    homeroom_class: '12A1',
+    teacher_type: null,
+    contract_end_date: null,
+    can_view_internal_council_docs: false,
+    must_change_password: false,
+    hsm_key_alias: null,
+    failed_login_count: 0,
+    account_status: 'ACTIVE',
+    access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.ph_nguyen_van_hai.PARENTS.S2',
+    login_portal: 'PARENTS',
+    linked_student_code: 'HS001',
   },
 };
 

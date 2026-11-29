@@ -17,6 +17,9 @@ class AuthShieldMockerService {
     return 'http://127.0.0.1:18080';
   }
 
+  bool isAuthenticated = false;
+  String loginPortal = 'STAFF_STUDENT'; // 'STAFF_STUDENT' | 'PARENTS'
+
   String username = 'gv_kiem_pho_ht_01';
   String fullName = 'TS. Nguyễn Văn Minh (Phó HT kiêm GV Toán)';
   List<String> roles = ['ROLE_BOARD', 'ROLE_TEACHER'];
@@ -24,6 +27,73 @@ class AuthShieldMockerService {
   String currentAcr = 'S2';
   List<String> assignedClasses = ['12A1', '10A1'];
   String studentCode = 'HS001';
+
+  bool get isParent => loginPortal == 'PARENTS';
+
+  void loginAs(String targetUsername) {
+    switch (targetUsername) {
+      case 'admin_root':
+        username = 'admin_root';
+        fullName = 'Kỹ sư Lê Hoàng Nam (Quản trị viên)';
+        roles = ['ROLE_ADMIN'];
+        activeScope = 'ADMIN';
+        currentAcr = 'S2';
+        assignedClasses = [];
+        loginPortal = 'STAFF_STUDENT';
+        break;
+      case 'hieu_truong_01':
+        username = 'hieu_truong_01';
+        fullName = 'NGƯT. Trần Thị Thu Hà (Hiệu Trưởng)';
+        roles = ['ROLE_BOARD'];
+        activeScope = 'BOARD';
+        currentAcr = 'S2';
+        assignedClasses = [];
+        loginPortal = 'STAFF_STUDENT';
+        break;
+      case 'gv_thinh_giang_01':
+        username = 'gv_thinh_giang_01';
+        fullName = 'ThS. Phạm Quốc Tuấn (GV Bộ môn Lý)';
+        roles = ['ROLE_TEACHER'];
+        activeScope = 'TEACHER';
+        currentAcr = 'S2';
+        assignedClasses = ['11A2'];
+        loginPortal = 'STAFF_STUDENT';
+        break;
+      case 'hs_nguyen_an_12a1':
+        username = 'hs_nguyen_an_12a1';
+        fullName = 'Nguyễn Hải An (Học sinh Lớp 12A1)';
+        roles = ['ROLE_STUDENT'];
+        activeScope = 'STUDENT';
+        currentAcr = 'S1';
+        assignedClasses = ['12A1'];
+        studentCode = 'HS001';
+        loginPortal = 'STAFF_STUDENT';
+        break;
+      case 'ph_nguyen_van_hai':
+        username = 'ph_nguyen_van_hai';
+        fullName = 'Ông Nguyễn Văn Hải (Phụ huynh HS001)';
+        roles = ['ROLE_STUDENT'];
+        activeScope = 'STUDENT';
+        currentAcr = 'S2';
+        assignedClasses = ['12A1'];
+        studentCode = 'HS001';
+        loginPortal = 'PARENTS';
+        break;
+      default:
+        username = 'gv_kiem_pho_ht_01';
+        fullName = 'TS. Nguyễn Văn Minh (Phó HT kiêm GV)';
+        roles = ['ROLE_BOARD', 'ROLE_TEACHER'];
+        activeScope = 'TEACHER';
+        currentAcr = 'S2';
+        assignedClasses = ['12A1', '10A1'];
+        loginPortal = 'STAFF_STUDENT';
+    }
+    isAuthenticated = true;
+  }
+
+  void logout() {
+    isAuthenticated = false;
+  }
 
   Future<Map<String, dynamic>> switchWorkspace(String targetScope) async {
     final roleMap = {

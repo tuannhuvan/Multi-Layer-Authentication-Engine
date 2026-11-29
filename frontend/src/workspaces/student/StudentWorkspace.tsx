@@ -61,19 +61,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   return (
     <div className="space-y-6">
       {/* Student Anti-IDOR Guard Banner */}
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-900 px-5 py-3.5 text-xs">
+      <div className="akademi-card px-5 py-3.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-lg bg-amber-500/20 px-2.5 py-1 font-extrabold text-amber-300">
+            <span className="rounded-lg bg-amber-500/20 px-2.5 py-1 font-extrabold text-[#D97706]">
               🟠 PHÂN KHU 4 · STUDENT WORKSPACE ({activeScreen})
             </span>
-            <span className="text-slate-300">
-              <b>Gateway Anti-IDOR Guard</b>: Không có ô chọn `student_id`; cưỡng chế <code className="font-mono text-sky-300">student_id == token.sub (HS001 - Nguyễn Hải An)</code>.
+            <span className="text-[#4A517D]">
+              <b>Gateway Anti-IDOR Guard</b>: Không có ô chọn `student_id`; cưỡng chế <code className="font-mono text-[#4D44B5]">student_id == token.sub (HS001 - Nguyễn Hải An)</code>.
             </span>
           </div>
           <button
             onClick={onTestStudentIdorViolation}
-            className="rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 py-1 font-bold text-rose-200 hover:bg-rose-500/25"
+            className="rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 py-1 font-bold text-[#BE123C] hover:bg-rose-500/25"
           >
             🕵️ Thử Sửa URL Xem Điểm HS002 (Test Chặn 403 Anti-IDOR)
           </button>
@@ -83,17 +83,17 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* 23. SCR-STU-01: Dashboard Học Tập Cá Nhân, Hồ Sơ Lý Lịch, Thời Khóa Biểu & Lịch Thi */}
       {activeScreen === 'SCR-STU-01' && (
         <div className="space-y-5 text-xs">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="akademi-card p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-lg font-black text-white">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-lg font-black text-[#303972]">
                 HA
               </div>
               <div>
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="text-lg font-bold text-[#303972]">
                   Nguyễn Hải An · Mã HS: HS001 · Lớp 12A1
                 </h2>
-                <p className="text-slate-400">
-                  Mã định danh Bộ GD&ĐT (`moet_student_id`): <b className="text-sky-300">MOET-HS-2026-001</b> · GV Chủ nhiệm: <b>TS. Nguyễn Văn Minh</b>
+                <p className="text-[#7E7791]">
+                  Mã định danh Bộ GD&ĐT (`moet_student_id`): <b className="text-[#4D44B5]">MOET-HS-2026-001</b> · GV Chủ nhiệm: <b>TS. Nguyễn Văn Minh</b>
                 </p>
               </div>
             </div>
@@ -101,7 +101,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 onClick={() => setScheduleMode('WEEKLY_TKB')}
                 className={`rounded-xl px-3 py-1.5 font-bold ${
-                  scheduleMode === 'WEEKLY_TKB' ? 'bg-sky-600 text-white' : 'bg-slate-950 text-slate-400'
+                  scheduleMode === 'WEEKLY_TKB' ? 'bg-[#4D44B5] text-white' : 'bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
                 }`}
               >
                 Thời khóa biểu tuần
@@ -109,7 +109,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 onClick={() => setScheduleMode('EXAM_SCHEDULE')}
                 className={`rounded-xl px-3 py-1.5 font-bold ${
-                  scheduleMode === 'EXAM_SCHEDULE' ? 'bg-sky-600 text-white' : 'bg-slate-950 text-slate-400'
+                  scheduleMode === 'EXAM_SCHEDULE' ? 'bg-[#4D44B5] text-white' : 'bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
                 }`}
               >
                 Lịch thi học kỳ
@@ -118,33 +118,33 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="text-slate-400">Điểm TB Học kỳ tạm tính</div>
-              <div className="mt-1 text-2xl font-black text-emerald-400">8.6 (GIỎI)</div>
+            <div className="akademi-card p-4">
+              <div className="text-[#7E7791]">Điểm TB Học kỳ tạm tính</div>
+              <div className="mt-1 text-2xl font-black text-[#178A68]">8.6 (GIỎI)</div>
             </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="text-slate-400">Tỷ lệ Chuyên cần</div>
-              <div className="mt-1 text-2xl font-black text-sky-400">97.8% (44/45 tiết)</div>
+            <div className="akademi-card p-4">
+              <div className="text-[#7E7791]">Tỷ lệ Chuyên cần</div>
+              <div className="mt-1 text-2xl font-black text-[#4D44B5]">97.8% (44/45 tiết)</div>
             </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="text-slate-400">Bài tập sắp đến hạn</div>
-              <div className="mt-1 text-2xl font-black text-amber-300">1 Bài tập (#45)</div>
+            <div className="akademi-card p-4">
+              <div className="text-[#7E7791]">Bài tập sắp đến hạn</div>
+              <div className="mt-1 text-2xl font-black text-[#D97706]">1 Bài tập (#45)</div>
             </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="text-slate-400">Trạng thái Học phí HK1</div>
-              <div className="mt-1 text-xl font-black text-rose-300">
+            <div className="akademi-card p-4">
+              <div className="text-[#7E7791]">Trạng thái Học phí HK1</div>
+              <div className="mt-1 text-xl font-black text-[#E11D48]">
                 {tuitionPaid ? 'ĐÃ HOÀN TẤT' : 'Còn nợ 1,500,000đ'}
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
-            <h3 className="text-sm font-bold uppercase text-sky-400">
+          <div className="akademi-card p-5">
+            <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
               {scheduleMode === 'WEEKLY_TKB'
                 ? 'Bảng Thời Khóa Biểu Hàng Tuần Lớp 12A1 (UC-STU-02)'
                 : 'Lịch Thi Học Kỳ I Năm Học 2026 - 2027'}
             </h3>
-            <div className="mt-3 rounded-xl bg-slate-950 p-4 font-mono text-slate-300">
+            <div className="mt-3 akademi-inset p-4 font-mono text-[#4A517D]">
               {scheduleMode === 'WEEKLY_TKB'
                 ? 'Thứ 2: Tiết 1-2 Toán học (P.301) · Tiết 3-4 Ngữ văn | Thứ 3: Tiết 1-2 Tiếng Anh · Tiết 3-4 Vật lý'
                 : '15/12/2026 07:30: Thi HK1 Toán học (Phòng thi P.301 - Số báo danh 01) | 16/12/2026 07:30: Ngữ văn'}
@@ -155,16 +155,16 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
       {/* 24. SCR-STU-02: Tra Cứu Bảng Điểm Các Môn, Tổng Kết Học Kỳ & Đánh Giá Hạnh Kiểm */}
       {activeScreen === 'SCR-STU-02' && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 text-xs space-y-4">
+        <div className="akademi-card p-5 text-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold uppercase text-sky-400">
+            <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
               SCR-STU-02 · Bảng Điểm Cá Nhân Toàn Diện & Hạnh Kiểm (UC-STU-03, UC-STU-05)
             </h3>
             <div className="flex gap-2">
               <select
                 value={stu02SemFilter}
                 onChange={(e) => setStu02SemFilter(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-white"
+                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
               >
                 <option value="HK1">Học kỳ I (2026-2027)</option>
                 <option value="HK2">Học kỳ II</option>
@@ -173,7 +173,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <select
                 value={stu02GroupFilter}
                 onChange={(e) => setStu02GroupFilter(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-white"
+                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
               >
                 <option value="ALL">Nhóm môn: Tất cả</option>
                 <option value="NUMERIC">Môn tính điểm số</option>
@@ -184,7 +184,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400">
+              <tr className="border-b border-[#E6E8F8] text-[#7E7791]">
                 <th className="pb-2">Môn học</th>
                 <th className="pb-2">Điểm Miệng</th>
                 <th className="pb-2">Điểm 15 phút</th>
@@ -196,33 +196,33 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               <tr>
-                <td className="py-2.5 font-bold text-white">Toán học</td>
+                <td className="py-2.5 font-bold text-[#303972]">Toán học</td>
                 <td className="py-2.5 font-mono">8.5</td>
                 <td className="py-2.5 font-mono">8.0</td>
                 <td className="py-2.5 font-mono">8.5</td>
                 <td className="py-2.5 font-mono">9.0</td>
-                <td className="py-2.5 font-mono font-bold text-emerald-400">8.6</td>
-                <td className="py-2.5 text-emerald-300">🔒 Đã ký số S3 khóa sổ</td>
+                <td className="py-2.5 font-mono font-bold text-[#178A68]">8.6</td>
+                <td className="py-2.5 text-[#178A68]">🔒 Đã ký số S3 khóa sổ</td>
               </tr>
               <tr>
-                <td className="py-2.5 font-bold text-white">Ngữ văn</td>
+                <td className="py-2.5 font-bold text-[#303972]">Ngữ văn</td>
                 <td className="py-2.5 font-mono">8.0</td>
                 <td className="py-2.5 font-mono">8.0</td>
                 <td className="py-2.5 font-mono">8.5</td>
                 <td className="py-2.5 font-mono">8.0</td>
-                <td className="py-2.5 font-mono font-bold text-emerald-400">8.2</td>
-                <td className="py-2.5 text-emerald-300">🔒 Đã ký số S3 khóa sổ</td>
+                <td className="py-2.5 font-mono font-bold text-[#178A68]">8.2</td>
+                <td className="py-2.5 text-[#178A68]">🔒 Đã ký số S3 khóa sổ</td>
               </tr>
             </tbody>
           </table>
 
-          <div className="rounded-xl border border-emerald-500/30 bg-slate-950 p-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="akademi-inset border-[#4CBC9A]/40 p-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="font-bold text-white">
-                Tổng kết Học lực: <span className="text-emerald-400">GIỎI (8.6)</span> · Hạnh kiểm:{' '}
-                <span className="text-sky-300">TỐT</span>
+              <div className="font-bold text-[#303972]">
+                Tổng kết Học lực: <span className="text-[#178A68]">GIỎI (8.6)</span> · Hạnh kiểm:{' '}
+                <span className="text-[#4D44B5]">TỐT</span>
               </div>
-              <div className="text-slate-400">
+              <div className="text-[#7E7791]">
                 Nhận xét GVCN: Học sinh chăm ngoan, có tư duy Toán học xuất sắc, tích cực tham gia phong trào lớp.
               </div>
             </div>
@@ -233,7 +233,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   'Số hiệu: HB-MOET-2026-12A1-001 · SHA-256 Verified.'
                 )
               }
-              className="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white"
+              className="rounded-xl bg-[#4CBC9A] px-4 py-2 font-bold text-white"
             >
               📥 Tải Sổ Liên Lạc / Học Bạ Điện Tử Đã Ký Số S3 (PDF)
             </button>
@@ -244,42 +244,42 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* 25. SCR-STU-03: Tra Cứu Lịch Sử Điểm Danh Từng Tiết & Gửi Đơn Xin Nghỉ Học Điện Tử */}
       {activeScreen === 'SCR-STU-03' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-xs">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
+          <div className="akademi-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold uppercase text-sky-400">
+              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
                 SCR-STU-03 · Lịch Sử Điểm Danh Chi Tiết Từng Tiết (UC-STU-04)
               </h3>
               <select
                 value={attStatusFilter}
                 onChange={(e) => setAttStatusFilter(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1 text-white"
+                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-2.5 py-1 text-[#303972]"
               >
                 <option value="ALL">Trạng thái: Tất cả</option>
                 <option value="PRESENT">Có mặt</option>
                 <option value="EXCUSED_ABSENT">Nghỉ có phép</option>
               </select>
             </div>
-            <div className="rounded-xl bg-slate-950 p-3.5 space-y-2">
+            <div className="akademi-inset p-3.5 space-y-2">
               <div className="flex justify-between">
                 <span className="text-white">25/11/2026 · Tiết 2 Toán học (TS. Nguyễn Văn Minh)</span>
-                <span className="font-bold text-emerald-400">🟢 Có mặt (PRESENT)</span>
+                <span className="font-bold text-[#178A68]">🟢 Có mặt (PRESENT)</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-white">20/11/2026 · Tiết 1 Tiếng Anh (ThS. Phạm Thu Hương)</span>
-                <span className="font-bold text-amber-300">🟡 Nghỉ có phép (EXCUSED_ABSENT)</span>
+                <span className="font-bold text-[#D97706]">🟡 Nghỉ có phép (EXCUSED_ABSENT)</span>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
-            <h3 className="text-sm font-bold uppercase text-emerald-400">
+          <div className="akademi-card p-5 space-y-3">
+            <h3 className="text-sm font-bold uppercase text-[#178A68]">
               Form Gửi Đơn Xin Nghỉ Học Điện Tử Tới GV Chủ Nhiệm (UC-STU-10)
             </h3>
             <input
               type="text"
               value={leaveReason}
               onChange={(e) => setLeaveReason(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-2 text-[#303972]"
             />
             <button
               onClick={() =>
@@ -288,7 +288,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   'Đơn đã chuyển vào hàng đợi SCR-TCH-05 của TS. Nguyễn Văn Minh.'
                 )
               }
-              className="w-full rounded-xl bg-emerald-600 py-2.5 font-bold text-white"
+              className="w-full rounded-xl bg-[#4CBC9A] py-2.5 font-bold text-white"
             >
               📤 Gửi Đơn Xin Nghỉ Học Kèm Minh Chứng
             </button>
@@ -300,14 +300,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {activeScreen === 'SCR-STU-04' && (
         <div className="space-y-5 text-xs">
           <div className="flex flex-wrap justify-between gap-2">
-            <h3 className="text-sm font-bold uppercase text-sky-400">
+            <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
               SCR-STU-04 · Kho Học Liệu & Cổng Nộp Bài Tập An Toàn (Hình 9 — Kiểm Soát Lượt Nộp & Phạt Muộn)
             </h3>
             <div className="flex gap-2">
               <select
                 value={hwSubjectFilter}
                 onChange={(e) => setHwSubjectFilter(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-white"
+                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
               >
                 <option value="ALL">Môn học: Tất cả</option>
                 <option value="MATH">Toán học</option>
@@ -315,7 +315,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <select
                 value={hwStatusFilter}
                 onChange={(e) => setHwStatusFilter(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-white"
+                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
               >
                 <option value="ALL">Trạng thái: Tất cả</option>
                 <option value="LATE">Đã nộp muộn (-10%)</option>
@@ -323,27 +323,27 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+          <div className="akademi-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="font-bold text-white">
+                <span className="font-bold text-[#303972]">
                   Bài tập #45: Chuyên đề Tích phân & Ứng dụng hình học (Môn Toán học)
                 </span>
-                <div className="text-slate-400">
-                  Hạn nộp chuẩn (Deadline): <b className="text-rose-400">23:59:59 10/11</b> · Giờ máy chủ: <b className="text-amber-300">00:30:00 11/11 (Trễ 30 phút)</b>
+                <div className="text-[#7E7791]">
+                  Hạn nộp chuẩn (Deadline): <b className="text-rose-400">23:59:59 10/11</b> · Giờ máy chủ: <b className="text-[#D97706]">00:30:00 11/11 (Trễ 30 phút)</b>
                 </div>
               </div>
-              <span className="rounded-full bg-amber-500/20 px-3 py-1 font-bold text-amber-300">
+              <span className="rounded-full bg-amber-500/20 px-3 py-1 font-bold text-[#D97706]">
                 Số lượt đã nộp: {attemptsUsed} / {maxAttempts} (max_attempts)
               </span>
             </div>
 
-            <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3.5 text-amber-200">
+            <div className="rounded-xl border border-amber-500/40 bg-[#FCC43E]/20 p-3.5 text-[#B45309]">
               ⚠️ <b>Cảnh báo nộp trễ</b>: Bạn đang nộp trễ 30 phút so với Deadline. Hệ thống tự động ghi nhận <code className="font-mono">is_late = TRUE</code> và áp dụng <b>trừ 10% tổng điểm</b> theo quy chế.
             </div>
 
-            <div className="rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-slate-300">
-              Biên nhận lần nộp gần nhất: Lần #{attemptsUsed} · Mã băm toàn vẹn SHA-256: <span className="text-emerald-400">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</span> · Điểm gốc: 9.0 → Sau trừ phạt 10%: <b className="text-white">8.1</b>
+            <div className="akademi-inset p-3.5 font-mono text-[11px] text-[#4A517D]">
+              Biên nhận lần nộp gần nhất: Lần #{attemptsUsed} · Mã băm toàn vẹn SHA-256: <span className="text-[#178A68]">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</span> · Điểm gốc: 9.0 → Sau trừ phạt 10%: <b className="text-white">8.1</b>
             </div>
 
             <button
@@ -362,20 +362,20 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* 27. SCR-STU-05: Làm Bài Kiểm Tra Trực Tuyến & Hỏi Đáp Trao Đổi Với Giáo Viên */}
       {activeScreen === 'SCR-STU-05' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-xs">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
+          <div className="akademi-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold uppercase text-amber-300">
+              <h3 className="text-sm font-bold uppercase text-[#D97706]">
                 Khu vực 1 · Làm Bài Kiểm Tra Trực Tuyến (UC-STU-08)
               </h3>
-              <span className="rounded bg-rose-500/20 px-2.5 py-0.5 font-mono font-bold text-rose-300">
+              <span className="rounded bg-rose-500/20 px-2.5 py-0.5 font-mono font-bold text-[#E11D48]">
                 ⏱️ Còn 14:22s
               </span>
             </div>
-            <div className="rounded-xl bg-slate-950 p-4 space-y-2">
-              <div className="font-bold text-white">
+            <div className="akademi-inset p-4 space-y-2">
+              <div className="font-bold text-[#303972]">
                 Câu 1: Họ nguyên hàm của hàm số f(x) = cos(x) + 2x là:
               </div>
-              <div className="space-y-1 text-slate-300">
+              <div className="space-y-1 text-[#4A517D]">
                 <label className="flex items-center gap-2">
                   <input type="radio" name="q1" defaultChecked /> A. sin(x) + x² + C
                 </label>
@@ -396,8 +396,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             </button>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
-            <h3 className="text-sm font-bold uppercase text-sky-400">
+          <div className="akademi-card p-5 space-y-3">
+            <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
               Khu vực 2 · Đặt Câu Hỏi Trao Đổi Với Giáo Viên Bộ Môn (UC-STU-09)
             </h3>
             <input
@@ -405,14 +405,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="Nhập câu hỏi gửi TS. Nguyễn Văn Minh..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-2 text-[#303972]"
             />
             <button
               onClick={() => {
                 setQuestionText('');
                 onNotify('UC-STU-09 · Đã gửi câu hỏi tới Giáo viên bộ môn', 'Hiển thị tại màn hình SCR-TCH-06 của Giáo viên.');
               }}
-              className="w-full rounded-xl bg-sky-600 py-2 font-bold text-white"
+              className="w-full rounded-xl bg-[#4D44B5] py-2 font-bold text-white"
             >
               Gửi Câu Hỏi Mới
             </button>
@@ -425,33 +425,33 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         <div className="space-y-5 text-xs">
           {/* 3 Thẻ Tổng hợp Tài chính Cá nhân */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="text-slate-400">1. Tổng học phí Học kỳ I</div>
-              <div className="mt-1 text-2xl font-black text-white">4,500,000 VNĐ</div>
+            <div className="akademi-card p-4">
+              <div className="text-[#7E7791]">1. Tổng học phí Học kỳ I</div>
+              <div className="mt-1 text-2xl font-black text-[#303972]">4,500,000 VNĐ</div>
             </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="text-slate-400">2. Đã thanh toán</div>
-              <div className="mt-1 text-2xl font-black text-emerald-400">
+            <div className="akademi-card p-4">
+              <div className="text-[#7E7791]">2. Đã thanh toán</div>
+              <div className="mt-1 text-2xl font-black text-[#178A68]">
                 {tuitionPaid ? '4,500,000 VNĐ' : '3,000,000 VNĐ'}
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="text-slate-400">3. Công nợ còn lại (Hạn: 05/12/2026)</div>
-              <div className="mt-1 text-2xl font-black text-amber-300">
+            <div className="akademi-card p-4">
+              <div className="text-[#7E7791]">3. Công nợ còn lại (Hạn: 05/12/2026)</div>
+              <div className="mt-1 text-2xl font-black text-[#D97706]">
                 {tuitionPaid ? '0 VNĐ (PAID)' : '1,500,000 VNĐ'}
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+          <div className="akademi-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold uppercase text-emerald-400">
+              <h3 className="text-sm font-bold uppercase text-[#178A68]">
                 SCR-STU-06 · Cổng Thanh Toán Học Phí Trực Tuyến (Bắt Buộc Step-Up ACR = S2) & Biên Lai Điện Tử
               </h3>
               <select
                 value={paymentStatusFilter}
                 onChange={(e) => setPaymentStatusFilter(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-white"
+                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
               >
                 <option value="ALL">Trạng thái: Tất cả</option>
                 <option value="UNPAID">Chưa thanh toán (UNPAID)</option>
@@ -459,13 +459,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </select>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="akademi-inset p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-bold text-white">
+                <div className="font-bold text-[#303972]">
                   Hóa đơn INV-2026-HK1-HS001 · Học kỳ I (2026 - 2027)
                 </div>
-                <div className="text-slate-400">
-                  Cổng hỗ trợ: <b>VNPAY QR / Ví MoMo / Thẻ Napas</b> · Đối soát Webhook <code className="font-mono text-sky-300">HMAC-SHA256</code> tức thời.
+                <div className="text-[#7E7791]">
+                  Cổng hỗ trợ: <b>VNPAY QR / Ví MoMo / Thẻ Napas</b> · Đối soát Webhook <code className="font-mono text-[#4D44B5]">HMAC-SHA256</code> tức thời.
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -493,7 +493,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       'Số biên lai: EREC-VNPAY-2026-8812 · Ký điện tử HMAC-SHA256.'
                     )
                   }
-                  className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 font-bold text-sky-300"
+                  className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 font-bold text-[#4D44B5]"
                 >
                   📄 Tải Biên Lai Điện Tử (EREC-VNPAY-2026-8812)
                 </button>

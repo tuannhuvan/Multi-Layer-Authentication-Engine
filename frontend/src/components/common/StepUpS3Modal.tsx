@@ -39,19 +39,19 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl border border-amber-500/40 bg-slate-900 p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="w-full max-w-lg akademi-card p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#E6E8F8] pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-[#D97706]">
                 UC-02 · Global Step-Up Authentication Modal
               </span>
-              <div className="flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px]">
+              <div className="flex rounded-lg border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setModeAcr('S2')}
                   className={`rounded px-2 py-0.5 font-bold ${
-                    activeAcr === 'S2' ? 'bg-sky-600 text-white' : 'text-slate-400'
+                    activeAcr === 'S2' ? 'bg-[#4D44B5] text-white' : 'text-[#7E7791]'
                   }`}
                 >
                   Chế độ S2
@@ -60,14 +60,14 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
                   type="button"
                   onClick={() => setModeAcr('S3')}
                   className={`rounded px-2 py-0.5 font-bold ${
-                    activeAcr === 'S3' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                    activeAcr === 'S3' ? 'bg-amber-500 text-slate-950' : 'text-[#7E7791]'
                   }`}
                 >
                   Chế độ S3
                 </button>
               </div>
             </div>
-            <h3 className="mt-1.5 text-lg font-bold text-white">
+            <h3 className="mt-1.5 text-lg font-bold text-[#303972]">
               {activeAcr === 'S2'
                 ? '🔵 Nâng Cấp Xác Thực Đa Yếu Tố MFA (ACR = S2)'
                 : '🟡 Ký Số Điện Tử Bảo Mật Phần Cứng (ACR = S3 · Soft-HSM / FIDO2)'}
@@ -75,7 +75,7 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-[#7E7791] hover:bg-[#E6E8F8] text-[#4D44B5] hover:text-white"
           >
             ✕
           </button>
@@ -94,7 +94,7 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
                 className={`rounded-xl border p-3 text-left font-bold ${
                   s2Method === 'TOTP_S2'
                     ? 'border-sky-500 bg-sky-500/20 text-white'
-                    : 'border-slate-800 bg-slate-950 text-slate-400'
+                    : 'border-[#E6E8F8] bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
                 }`}
               >
                 <div>📱 Ứng dụng Authenticator</div>
@@ -106,7 +106,7 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
                 className={`rounded-xl border p-3 text-left font-bold ${
                   s2Method === 'SMS_OTP_S2'
                     ? 'border-sky-500 bg-sky-500/20 text-white'
-                    : 'border-slate-800 bg-slate-950 text-slate-400'
+                    : 'border-[#E6E8F8] bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
                 }`}
               >
                 <div>💬 SMS Brandname / Zalo ZNS</div>
@@ -116,11 +116,11 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
 
             <div>
               <div className="flex items-center justify-between">
-                <label className="font-bold uppercase text-slate-400">Nhập mã OTP 6 chữ số:</label>
+                <label className="font-bold uppercase text-[#7E7791]">Nhập mã OTP 6 chữ số:</label>
                 <button
                   type="button"
                   onClick={() => setResendCooldown(60)}
-                  className="text-sky-400 hover:underline"
+                  className="text-[#4D44B5] hover:underline"
                 >
                   Gửi lại mã ({resendCooldown}s)
                 </button>
@@ -130,7 +130,7 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
                 maxLength={6}
                 value={otpOrPin}
                 onChange={(e) => setOtpOrPin(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-center font-mono text-base font-bold tracking-widest text-white"
+                className="mt-1.5 w-full rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-2.5 text-center font-mono text-base font-bold tracking-widest text-white"
               />
             </div>
 
@@ -138,7 +138,7 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-slate-700 px-4 py-2 font-semibold text-slate-300"
+                className="rounded-xl border border-[#D5D9F2] px-4 py-2 font-semibold text-[#4A517D]"
               >
                 Hủy bỏ
               </button>
@@ -154,19 +154,19 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
         ) : (
           <div className="mt-4 space-y-4 text-xs">
             {/* Transaction Summary & Payload SHA-256 Digest */}
-            <div className="rounded-xl border border-amber-500/30 bg-slate-950 p-3.5 space-y-2">
+            <div className="akademi-inset border-[#FB7D5B]/40 p-3.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-amber-300">Tóm tắt giao dịch cần ký số S3:</span>
-                <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] text-amber-200">
+                <span className="font-bold text-[#D97706]">Tóm tắt giao dịch cần ký số S3:</span>
+                <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] text-[#B45309]">
                   FIPS 140-2 Level 3
                 </span>
               </div>
-              <div className="text-slate-300">
-                Ngữ cảnh hành động: <code className="font-mono font-bold text-white">{actionContext}</code>
+              <div className="text-[#4A517D]">
+                Ngữ cảnh hành động: <code className="font-mono font-bold text-[#303972]">{actionContext}</code>
               </div>
               <div>
-                <div className="text-[11px] text-slate-400">Mã băm kiểm chứng (Payload SHA-256 Digest):</div>
-                <div className="mt-1 truncate rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-emerald-400">
+                <div className="text-[11px] text-[#7E7791]">Mã băm kiểm chứng (Payload SHA-256 Digest):</div>
+                <div className="mt-1 truncate rounded-lg border border-[#E6E8F8] bg-[#EEF0FF] text-[#303972] px-2.5 py-1.5 font-mono text-[11px] text-[#178A68]">
                   {payloadDigestSha256}
                 </div>
               </div>
@@ -179,7 +179,7 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
                 className={`rounded-xl border p-3 text-left font-bold ${
                   s3Method === 'SOFT_HSM_S3'
                     ? 'border-amber-500 bg-amber-500/20 text-white'
-                    : 'border-slate-800 bg-slate-950 text-slate-400'
+                    : 'border-[#E6E8F8] bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
                 }`}
               >
                 <div>🔐 Chứng thư số Soft-HSM / PKI</div>
@@ -191,7 +191,7 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
                 className={`rounded-xl border p-3 text-left font-bold ${
                   s3Method === 'FIDO2_PKI_S3'
                     ? 'border-amber-500 bg-amber-500/20 text-white'
-                    : 'border-slate-800 bg-slate-950 text-slate-400'
+                    : 'border-[#E6E8F8] bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
                 }`}
               >
                 <div>🔑 Khóa Bảo Mật FIDO2 / USB Token</div>
@@ -200,14 +200,14 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-bold uppercase text-slate-400">
+              <label className="block font-bold uppercase text-[#7E7791]">
                 Mã PIN Chứng thư số Soft-HSM (6 chữ số):
               </label>
               <input
                 type="password"
                 value={otpOrPin}
                 onChange={(e) => setOtpOrPin(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
+                className="mt-1.5 w-full rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-2 font-mono text-sm text-white"
               />
             </div>
 
@@ -215,14 +215,14 @@ export const StepUpS3Modal: React.FC<StepUpS3ModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-slate-700 px-4 py-2 font-semibold text-slate-300"
+                className="rounded-xl border border-[#D5D9F2] px-4 py-2 font-semibold text-[#4A517D]"
               >
                 Hủy bỏ
               </button>
               <button
                 type="button"
                 onClick={() => onConfirmStepUp('S3', 'FIDO2_PKI_S3', otpOrPin)}
-                className="rounded-xl border border-purple-500/50 bg-purple-600/20 px-3.5 py-2 font-bold text-purple-200 hover:bg-purple-600/30"
+                className="rounded-xl border border-purple-500/50 bg-purple-600/20 px-3.5 py-2 font-bold text-[#4D44B5] hover:bg-purple-600/30"
               >
                 👆 Chạm Khóa FIDO2 / USB Token
               </button>
