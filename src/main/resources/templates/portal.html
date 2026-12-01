@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akademi · AuthShield-LMS (Java Spring Boot)</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/akademi.css}" />
+</head>
+<body>
+<div class="app-shell">
+  <!-- LEFT SIDEBAR: STRICT RBAC FILTERED MENU -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand-row">
+        <div class="brand-logo">A</div>
+        <div>
+          <div style="font-size:24px;font-weight:800;">Akademi</div>
+          <div style="font-size:14.5px;opacity:0.85;">Java Spring Boot · V2.1</div>
+        </div>
+      </div>
+
+      <a th:href="@{/portal/profile}" class="user-card">
+        <div class="avatar-circle" th:text="${#strings.substring(user.fullName, 0, 2).toUpperCase()}">NM</div>
+        <div style="min-width:0;">
+          <div style="font-size:16.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" th:text="${user.fullName}">User</div>
+          <div style="font-size:14.5px;opacity:0.88;">
+            <span th:text="${roleLabel}">Role</span> · <span class="mono" th:text="'ACR:' + ${currentAcr}">ACR:S2</span>
+          </div>
+        </div>
+      </a>
+
+      <nav>
+        <div th:if="${canSeeDashboard}">
+          <a th:href="@{/portal(mode='dashboard')}" th:classappend="${showDashboard} ? ' active' : ''" class="nav-item">
+            <span>Dashboard Tổng quan</span>
+            <span>▾</span>
+          </a>
+        </div>
+
+        <div class="nav-section-title" th:text="${roleLabel} + ' (' + ${#lists.size(workspaceScreens)} + ')'">Menu</div>
+        <a th:each="scr : ${workspaceScreens}"
+           th:href="@{/portal(screen=${scr.code}, mode='screen')}"
+           th:classappend="${!showDashboard and activeScreen.code == scr.code} ? ' active' : ''"
+           class="nav-item">
+          <span th:text="${scr.shortTitle}">Screen</span>
+          <span class="mono" style="font-size:13px;opacity:0.8;" th:text="${#strings.substring(scr.code, scr.code.length() - 2)}">01</span>
+        </a>
+
+        <div class="nav-section-title">Tài khoản &amp; Bảo mật</div>
+        <a th:each="scr : ${selfScreens}"
+           th:href="@{/portal(screen=${scr.code}, mode='screen')}"
+           th:classappend="${!showDashboard and activeScreen.code == scr.code} ? ' active' : ''"
+           class="nav-item">
+          <span th:text="${scr.shortTitle}">Auth</span>
+          <span class="mono" style="font-size:13px;opacity:0.8;" th:text="${#strings.substring(scr.code, scr.code.length() - 2)}">03</span>
+        </a>
+      </nav>
+    </div>
+
+    <div style="font-size:14px;opacity:0.78;border-top:1px solid rgba(255,255,255,0.16);padding-top:12px;">
+      <div style="font-weight:700;">School Admission Dashboard</div>
+      <div>AuthShield-LMS · Java 25</div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main-col">
+    <header class="topbar">
+      <div>
+        <div style="font-size:23px;font-weight:800;" th:text="${showDashboard} ? 'Dashboard' : ${activeScreen.code + ' · ' + activeScreen.shortTitle}">Dashboard</div>
+        <div style="font-size:15.5px;color:#64748b;">
+          Cổng: <b th:text="${isParent} ? 'Parents' : 'Staff &amp; Student'">Staff</b> ·
+          Quyền: <b th:text="${roleLabel}">Role</b> ·
+          ACR: <b class="mono" th:text="${currentAcr}">S2</b>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Dual-Role Workspace Switcher -->
+        <div th:if="${isDualRole}" style="display:flex;background:#fff;border:1px solid #e6e8f8;border-radius:999px;padding:3px;">
+          <form th:action="@{/portal/switch-workspace}" method="post" style="margin:0;">
+            <input type="hidden" name="targetScope" value="BOARD" />
+            <button type="submit" class="btn" th:style="${activeScope == 'BOARD'} ? 'background:#4D44B5;color:#fff;padding:7px 14px;' : 'background:transparent;color:#64748b;padding:7px 14px;'">BOARD</button>
+          </form>
+          <form th:action="@{/portal/switch-workspace}" method="post" style="margin:0;">
+            <input type="hidden" name="targetScope" value="TEACHER" />
+            <button type="submit" class="btn" th:style="${activeScope == 'TEACHER'} ? 'background:#FB7D5B;color:#fff;padding:7px 14px;' : 'background:transparent;color:#64748b;padding:7px 14px;'">TEACHER</button>
+          </form>
+        </div>
+
+        <!-- Step-Up S3 -->
+        <form th:action="@{/portal/step-up-s3}" method="post" style="margin:0;">
+          <button type="submit" class="btn btn-orange" th:text="'ACR:' + ${currentAcr} + ' (Nâng cấp S3)'">ACR:S2</button>
+        </form>
+
+        <!-- Bell + Red Badge 0 + Avatar Dropdown -->
+        <span style="display:inline-flex;align-items:center;gap:4px;color:#F26722;font-weight:700;font-size:16px;">
+          🔔 <span style="background:#dc2626;color:#fff;border-radius:4px;padding:1px 7px;font-size:13px;">0</span>
+        </span>
+
+        <button type="button" onclick="document.getElementById('profileMenu').classList.toggle('open')"
+                style="width:42px;height:42px;border-radius:999px;border:2px solid #fff;background:linear-gradient(180deg,#3b4b75,#6d7ea8,#e68a4d);color:#fff;font-weight:800;font-size:15px;cursor:pointer;">
+          <span th:text="${#strings.substring(user.username, 0, 2).toUpperCase()}">US</span>
+        </button>
+
+        <div id="profileMenu" class="profile-dropdown">
+          <a th:href="@{/portal/profile}" style="font-weight:700;">
+            <span style="color:#F26722;">👤</span>
+            <span th:text="${user.username}">username</span>
+          </a>
+          <a th:href="@{/portal/profile}">
+            <span style="color:#F26722;">🎓</span>
+            <span>AuthShield Hà Nội</span>
+          </a>
+          <div style="border-top:1px solid #f1f5f9;"></div>
+          <a th:href="@{/logout}">
+            <span style="color:#F26722;">🚪</span>
+            <span>Logout</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="content-pad">
+      <div th:if="${successMsg}" class="alert alert-ok" th:text="${successMsg}"></div>
+      <div th:if="${errorMsg}" class="alert alert-err" th:text="${errorMsg}"></div>
+
+      <!-- AKADEMI MASTER DASHBOARD (BOARD / ADMIN) -->
+      <div th:if="${showDashboard}">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#4D44B5;">🎓</div>
+            <div><div style="font-size:15px;color:#a098ae;">Students</div><div style="font-size:28px;font-weight:800;">932</div></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#FB7D5B;">👨‍🏫</div>
+            <div><div style="font-size:15px;color:#a098ae;">Teachers</div><div style="font-size:28px;font-weight:800;">754</div></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#FCC43E;">📅</div>
+            <div><div style="font-size:15px;color:#a098ae;">Events</div><div style="font-size:28px;font-weight:800;">40</div></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#303972;">🍽️</div>
+            <div><div style="font-size:15px;color:#a098ae;">Foods</div><div style="font-size:28px;font-weight:800;">32k</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN HEADER METADATA CARD -->
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+          <span class="pill mono" style="background:#4D44B5;" th:text="${activeScreen.code}">SCR</span>
+          <span class="pill mono" style="background:#f3f4ff;color:#4D44B5;" th:text="${activeScreen.route}">/route</span>
+          <span class="pill" style="background:#fff3eb;color:#F26722;" th:text="${activeScreen.useCases}">UC</span>
+          <span class="pill" style="background:#fef9c3;color:#a16207;" th:text="${activeScreen.securityNote}">Security</span>
+        </div>
+        <h2 style="margin:4px 0 0;font-size:22px;" th:text="${activeScreen.title}">Screen Title</h2>
+      </div>
+
+      <!-- =========================================================================
+           PER-SCREEN DISTINCT VIEWS (th:switch="${activeScreen.code}")
+           ========================================================================= -->
+      <th:block th:switch="${activeScreen.code}">
+
+        <!-- ==================== TEACHER SCREENS ==================== -->
+        <div th:case="'SCR-TCH-01'" class="card">
+          <h3 style="margin:0 0 14px;">Lịch giảng dạy hôm nay &amp; Điểm danh tiết học (Lớp 12A1)</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Tiết</th><th>Lớp</th><th>Môn học</th><th>Phòng</th><th>Trạng thái Điểm danh</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">Tiết 1–2</td><td><b>12A1</b></td><td>Toán Giải tích</td><td>P.302</td><td><span class="pill" style="background:#4CBC9A;">Đã điểm danh (44/45)</span></td></tr>
+              <tr><td class="mono">Tiết 3–4</td><td><b>10A1</b></td><td>Toán Đại số</td><td>P.205</td><td><span class="pill" style="background:#FB7D5B;">Chờ điểm danh</span></td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:16px;padding:14px;background:#f7f8ff;border-radius:12px;">
+            <b>Sổ đầu bài điện tử:</b> Đã ghi nhận bài <i>"Tích phân từng phần &amp; Ứng dụng"</i> — Đánh giá tiết học: <b>Giờ A (Tốt)</b>.
+          </div>
+        </div>
+
+        <div th:case="'SCR-TCH-02'" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="margin:0;">Sổ điểm Bộ môn Lớp 12A1 — Công thức BR-031 (HALF_UP)</h3>
+            <form th:action="@{/portal/grades/lock-s3}" method="post" style="margin:0;">
+              <button type="submit" class="btn btn-purple" th:text="${sheetLockedS3} ? 'Đã khóa S3' : 'Ký số S3 khóa sổ điểm'">Ký số S3</button>
+            </form>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>Mã HS</th><th>Họ và tên</th><th>TX1</th><th>TX2</th><th>GK (x2)</th><th>CK (x3)</th><th>TB Môn</th><th>Xếp loại</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="g : ${grades}">
+                <td class="mono" th:text="${g.studentCode}">HS001</td>
+                <td style="font-weight:600;" th:text="${g.fullName}">Name</td>
+                <td class="mono" th:text="${g.tx1}">8.5</td>
+                <td class="mono" th:text="${g.exemptTx2} ? 'Miễn' : ${g.tx2}">8.0</td>
+                <td class="mono" th:text="${g.midterm}">8.5</td>
+                <td class="mono" th:text="${g.finalExam}">9.0</td>
+                <td class="mono" style="font-weight:800;color:#4D44B5;" th:text="${g.averageScore}">8.6</td>
+                <td><span class="pill" style="background:#4CBC9A;" th:text="${g.academicRank}">GIOI</span></td>
+                <td class="mono" th:text="${g.status}">DRAFT</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-TCH-03'" class="card">
+          <h3 style="margin:0 0 14px;">Danh sách Đơn Phúc khảo / Đề nghị Mở khóa Điểm (Maker · SoD-02)</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Mã đơn</th><th>Học sinh</th><th>Điểm cũ → Đề xuất</th><th>Lý do phúc khảo</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="a : ${appeals}">
+                <td class="mono" style="font-weight:700;color:#4D44B5;" th:text="${a.appealCode}">GA-2026-089</td>
+                <td th:text="${a.studentName + ' (' + a.studentCode + ')'}">HS</td>
+                <td class="mono" th:text="${a.oldScore + ' → ' + a.proposedNewScore}">6.5 → 8.0</td>
+                <td th:text="${a.reason}">Reason</td>
+                <td><span class="pill" th:style="${a.status == 'APPROVED'} ? 'background:#4CBC9A;' : 'background:#FB7D5B;'" th:text="${a.status}">PENDING</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:16px;padding:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;color:#9a3412;">
+            <b>Nguyên tắc SoD-02:</b> Giáo viên lập đơn (Maker) không thể tự phê duyệt đơn của mình. Đơn sẽ được chuyển sang <b>SCR-BRD-04</b> để Hiệu Trưởng (Checker) ký số S3 mở khóa 24 giờ.
+          </div>
+        </div>
+
+        <div th:case="'SCR-TCH-04'" class="card">
+          <h3 style="margin:0 0 14px;">Kho Học liệu số, Giao &amp; Chấm bài tập LMS</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Bài tập</th><th>Lớp</th><th>Hạn nộp</th><th>Đã nộp</th><th>Kiểm chứng SHA-256</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>BT #45: Tích phân từng phần</b></td><td>12A1</td><td class="mono">05/12/2026</td><td class="mono">38/45</td><td><span class="pill" style="background:#4CBC9A;">100% Hợp lệ</span></td></tr>
+              <tr><td><b>BT #46: Hình học không gian Oxyz</b></td><td>12A1</td><td class="mono">12/12/2026</td><td class="mono">14/45</td><td><span class="pill" style="background:#4D44B5;">Đang mở</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-TCH-05'" class="card">
+          <h3 style="margin:0 0 14px;">Không gian Giáo viên Chủ nhiệm — Lớp 12A1</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Mã HS</th><th>Học sinh</th><th>Chuyên cần</th><th>Hạnh kiểm HK1</th><th>Đơn xin nghỉ</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="g : ${grades}">
+                <td class="mono" th:text="${g.studentCode}">HS001</td>
+                <td style="font-weight:600;" th:text="${g.fullName}">Name</td>
+                <td class="mono" th:text="${g.attendancePresent}">44/45 tiết</td>
+                <td><span class="pill" style="background:#4CBC9A;" th:text="${g.conductGrade}">TỐT</span></td>
+                <td>Không có đơn chờ duyệt</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-TCH-06'" class="card">
+          <h3 style="margin:0 0 14px;">Sổ liên lạc Điện tử &amp; Hỏi đáp Q&amp;A</h3>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="padding:14px;background:#f7f8ff;border-radius:12px;">
+              <b>Ông Nguyễn Văn Hải (Phụ huynh HS001)</b> · <span class="mono" style="color:#64748b;">10:15</span>
+              <p style="margin:6px 0 0;">Thầy ơi, em Hải An xin phép nghỉ tiết 5 chiều thứ Sáu để đi khám nha khoa ạ.</p>
+            </div>
+            <div style="padding:14px;background:#f7f8ff;border-radius:12px;">
+              <b>Trần Minh Châu (HS002 · 12A1)</b> · <span class="mono" style="color:#64748b;">09:40</span>
+              <p style="margin:6px 0 0;">Thầy xem giúp em bài tập số 4b phần hình học không gian ạ.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== BOARD SCREENS ==================== -->
+        <div th:case="'SCR-BRD-01'" class="card">
+          <h3 style="margin:0 0 14px;">Tiến độ Khóa sổ điểm S3 theo Tổ Chuyên môn (Học kỳ I)</h3>
+          <table class="data-table">
+            <thead><tr><th>Tổ Chuyên môn</th><th>Số lớp</th><th>Đã ký S3</th><th>Đơn phúc khảo mở</th></tr></thead>
+            <tbody>
+              <tr><td><b>Tổ Toán – Tin</b></td><td class="mono">18</td><td class="mono">16/18 (89%)</td><td class="mono">1 đơn (GA-2026-089)</td></tr>
+              <tr><td><b>Tổ Vật Lý – KTCN</b></td><td class="mono">15</td><td class="mono">15/15 (100%)</td><td class="mono">0</td></tr>
+              <tr><td><b>Tổ Ngữ Văn</b></td><td class="mono">18</td><td class="mono">17/18 (94%)</td><td class="mono">0</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-BRD-02'" class="card">
+          <h3 style="margin:0 0 14px;">Giám sát Hồ sơ Học sinh &amp; Đánh giá Giảng dạy Giáo viên</h3>
+          <table class="data-table">
+            <thead><tr><th>Giáo viên</th><th>Bộ môn</th><th>Lớp phụ trách</th><th>Đánh giá chất lượng</th></tr></thead>
+            <tbody>
+              <tr><td><b>TS. Nguyễn Văn Minh</b></td><td>Toán học</td><td class="mono">12A1, 10A1</td><td><span class="pill" style="background:#4CBC9A;">Xuất sắc (98/100)</span></td></tr>
+              <tr><td><b>ThS. Phạm Quốc Tuấn</b></td><td>Vật Lý</td><td class="mono">11A2</td><td><span class="pill" style="background:#4D44B5;">Tốt (91/100)</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-BRD-03'" class="card">
+          <h3 style="margin:0 0 14px;">Phê duyệt Thời khóa biểu &amp; Phân công Chuyên môn (Yêu cầu S3)</h3>
+          <table class="data-table">
+            <thead><tr><th>Mã TKB</th><th>Phạm vi</th><th>Người trình</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">TKB-2026-HK1-V3</td><td>Toàn trường (36 lớp)</td><td>Phó HT Chuyên môn</td><td><span class="pill" style="background:#4CBC9A;">Đã ký số S3</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-BRD-04'" class="card">
+          <h3 style="margin:0 0 14px;">Phê duyệt Đơn Phúc khảo &amp; Mở khóa Điểm 24h (Checker · SoD-02)</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Mã đơn</th><th>Học sinh</th><th>Điểm cũ → Đề xuất</th><th>Maker</th><th>Trạng thái</th><th>Thao tác</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="a : ${appeals}">
+                <td class="mono" th:text="${a.appealCode}">GA-2026-089</td>
+                <td th:text="${a.studentName + ' (' + a.studentCode + ')'}">Student</td>
+                <td class="mono" th:text="${a.oldScore + ' → ' + a.proposedNewScore}">6.5 → 8.0</td>
+                <td class="mono" th:text="${a.makerUsername}">maker</td>
+                <td><span class="pill" th:style="${a.status == 'APPROVED'} ? 'background:#4CBC9A;' : 'background:#FB7D5B;'" th:text="${a.status}">PENDING</span></td>
+                <td>
+                  <form th:if="${a.status != 'APPROVED'}" th:action="@{/portal/appeals/approve}" method="post" style="margin:0;">
+                    <input type="hidden" name="appealCode" th:value="${a.appealCode}" />
+                    <button type="submit" class="btn btn-purple">Duyệt S3 (Checker)</button>
+                  </form>
+                  <span th:if="${a.status == 'APPROVED'}" class="mono" style="color:#059669;" th:text="${a.checkerS3Sig}">SIGNED</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-BRD-05'" class="card">
+          <h3 style="margin:0 0 14px;">Ký số S3 Học bạ Điện tử &amp; Văn bằng</h3>
+          <p>Hồ sơ sẵn sàng ký số đợt 1: <b>312 học bạ Khối 12</b> — Chứng thư số Soft-HSM: <code class="mono">VNPT-CA-HSM-2026-BGH</code>.</p>
+        </div>
+
+        <div th:case="'SCR-BRD-06'" class="card">
+          <h3 style="margin:0 0 14px;">Tổng hợp Học phí VNPAY &amp; Đồng bộ Bộ GD&amp;ĐT (MOET)</h3>
+          <p>Tỷ lệ hoàn thành học phí HK1: <b>94.2%</b> (878/932 học sinh) · Đồng bộ CSDL Ngành (MOET): <span class="pill" style="background:#4CBC9A;">Đã đồng bộ 1,240 bản ghi</span>.</p>
+        </div>
+
+        <!-- ==================== ADMIN SCREENS ==================== -->
+        <div th:case="'SCR-ADM-01'" class="card">
+          <h3 style="margin:0 0 14px;">Quản trị Năm học &amp; Mốc Khóa sổ điểm (SoD-01: Cấm sửa điểm)</h3>
+          <table class="data-table">
+            <thead><tr><th>Năm học</th><th>Học kỳ</th><th>Hạn khóa sổ</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">2026–2027</td><td>Học kỳ I</td><td class="mono">15/12/2026</td><td><span class="pill" style="background:#4CBC9A;">ACTIVE</span></td></tr>
+              <tr><td class="mono">2025–2026</td><td>Cả năm</td><td class="mono">31/05/2026</td><td><span class="pill" style="background:#64748b;">ARCHIVED_LOCKED</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-ADM-02'" class="card">
+          <h3 style="margin:0 0 14px;">Cấu hình Khối lớp, Môn học &amp; Trọng số BR-031</h3>
+          <p>Công thức chuẩn đang kích hoạt: <code class="mono">(TX1 + TX2 + GK*2 + CK*3) / 7</code> · Làm tròn: <b>HALF_UP (1 chữ số thập phân)</b> · Miễn cột điểm tự động giảm mẫu số.</p>
+        </div>
+
+        <div th:case="'SCR-ADM-03'" class="card">
+          <h3 style="margin:0 0 14px;">Quản trị Nhân sự &amp; Gán Vai trò Kiêm nhiệm (No-Role-Duplication)</h3>
+          <table class="data-table">
+            <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Lớp phân công</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">gv_kiem_pho_ht_01</td><td>TS. Nguyễn Văn Minh</td><td class="mono">ROLE_BOARD, ROLE_TEACHER</td><td class="mono">12A1, 10A1</td></tr>
+              <tr><td class="mono">hieu_truong_01</td><td>NGƯT. Trần Thị Thu Hà</td><td class="mono">ROLE_BOARD</td><td class="mono">—</td></tr>
+              <tr><td class="mono">gv_thinh_giang_01</td><td>ThS. Phạm Quốc Tuấn</td><td class="mono">ROLE_TEACHER</td><td class="mono">11A2</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-ADM-04'" class="card">
+          <h3 style="margin:0 0 14px;">Hồ sơ Học sinh &amp; Liên kết Phụ huynh (Che PII theo NĐ-13/2023)</h3>
+          <table class="data-table">
+            <thead><tr><th>Mã HS</th><th>Học sinh</th><th>Phụ huynh liên kết</th><th>CCCD (Masked)</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">HS001</td><td>Nguyễn Hải An (12A1)</td><td>Ông Nguyễn Văn Hải (ph_nguyen_van_hai)</td><td class="mono">0012****8345</td></tr>
+              <tr><td class="mono">HS002</td><td>Trần Minh Châu (12A1)</td><td>Bà Trần Thị Lan</td><td class="mono">0012****1190</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-ADM-05'" class="card">
+          <h3 style="margin:0 0 14px;">Ma trận Phân quyền RBAC/ABAC &amp; Chính sách PEP Gateway</h3>
+          <p>Chính sách đang bật: <b>SoD-01</b> (Admin không được xem/sửa điểm), <b>SoD-02</b> (Maker ≠ Checker), <b>SoD-03</b> (WORM Read-Only), <b>Anti-IDOR</b> (kiểm tra lớp phân công &amp; mã học sinh).</p>
+        </div>
+
+        <div th:case="'SCR-ADM-06'" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="margin:0;">Nhật ký Kiểm toán Bất biến WORM (HMAC-SHA256 Chain · SoD-03 Read-Only)</h3>
+            <span class="pill" th:style="${wormChainValid} ? 'background:#4CBC9A;' : 'background:#FF4550;'"
+                  th:text="${wormChainValid} ? 'Chuỗi HMAC-SHA256 nguyên vẹn 100%' : 'Cảnh báo đứt chuỗi!'">OK</span>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Use Case</th><th>Action</th><th>ACR</th><th>Target</th><th>Entry HMAC-SHA256</th></tr></thead>
+            <tbody>
+              <tr th:each="log : ${wormLogs}">
+                <td class="mono" th:text="${log.id}">1</td>
+                <td class="mono" th:text="${log.useCaseCode}">UC</td>
+                <td style="font-weight:600;" th:text="${log.actionType}">ACTION</td>
+                <td class="mono" th:text="${log.acrLevel}">S3</td>
+                <td class="mono" th:text="${log.targetRecordId}">ID</td>
+                <td class="mono" style="color:#64748b;" th:text="${#strings.substring(log.entryHmacHash, 0, 22)} + '...'">hash</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ==================== STUDENT & PARENTS SCREENS ==================== -->
+        <div th:case="'SCR-STU-01'" class="card">
+          <h3 style="margin:0 0 14px;">Thời khóa biểu Tuần học — Học sinh Nguyễn Hải An (HS001 · Lớp 12A1)</h3>
+          <table class="data-table">
+            <thead><tr><th>Thứ</th><th>Tiết 1–2</th><th>Tiết 3–4</th><th>Tiết 5</th></tr></thead>
+            <tbody>
+              <tr><td><b>Thứ 2</b></td><td>Chào cờ / Toán Giải tích</td><td>Vật Lý</td><td>Tiếng Anh</td></tr>
+              <tr><td><b>Thứ 3</b></td><td>Ngữ Văn</td><td>Hóa học</td><td>Tin học</td></tr>
+              <tr><td><b>Thứ 4</b></td><td>Toán Hình học</td><td>Tiếng Anh</td><td>GDQP-AN</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-STU-02'" class="card">
+          <h3 style="margin:0 0 14px;">Bảng điểm Chi tiết &amp; Hạnh kiểm Học kỳ I (HS001 · Lớp 12A1)</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Mã HS</th><th>Họ và tên</th><th>TX1</th><th>TX2</th><th>GK (x2)</th><th>CK (x3)</th><th>TB Môn</th><th>Xếp loại</th><th>Hạnh kiểm</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="g : ${grades}" th:if="${g.studentCode == 'HS001'}">
+                <td class="mono" th:text="${g.studentCode}">HS001</td>
+                <td style="font-weight:600;" th:text="${g.fullName}">Name</td>
+                <td class="mono" th:text="${g.tx1}">8.5</td>
+                <td class="mono" th:text="${g.tx2}">8.0</td>
+                <td class="mono" th:text="${g.midterm}">8.5</td>
+                <td class="mono" th:text="${g.finalExam}">9.0</td>
+                <td class="mono" style="font-weight:800;color:#4D44B5;" th:text="${g.averageScore}">8.6</td>
+                <td><span class="pill" style="background:#4CBC9A;" th:text="${g.academicRank}">GIOI</span></td>
+                <td th:text="${g.conductGrade}">TỐT</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-STU-03'" class="card">
+          <h3 style="margin:0 0 14px;">Chuyên cần Điểm danh &amp; Đơn xin nghỉ phép</h3>
+          <p>Tổng số tiết có mặt: <b class="mono">44/45 tiết (97.8%)</b> · Nghỉ có phép: <b>1 tiết</b> · Nghỉ không phép: <b>0</b>.</p>
+        </div>
+
+        <div th:case="'SCR-STU-04'" class="card">
+          <h3 style="margin:0 0 14px;">Học liệu &amp; Nộp bài tập LMS (Giới hạn 3 lượt)</h3>
+          <p>Bài tập hiện tại: <b>BT #45: Tích phân từng phần</b> · Số lượt đã nộp: <b class="mono">1/3 lượt</b> · SHA-256 đã xác thực.</p>
+        </div>
+
+        <div th:case="'SCR-STU-05'" class="card">
+          <h3 style="margin:0 0 14px;">Kiểm tra Trực tuyến &amp; Hỏi đáp Q&amp;A</h3>
+          <p>Bài kiểm tra sắp tới: <b>Trắc nghiệm 15 phút Giải tích Chương 3</b> — Thời lượng: <b>15 phút</b> (Yêu cầu chế độ toàn màn hình).</p>
+        </div>
+
+        <div th:case="'SCR-STU-06'" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+              <h3 style="margin:0;">Công nợ Học phí HK1 (VNPAY HMAC-SHA256)</h3>
+              <p style="margin:8px 0 0;color:#64748b;" th:text="${tuitionPaid} ? 'Đã thanh toán 1,500,000 VNĐ · Biên lai điện tử: EREC-VNPAY-2026-8812' : 'Hóa đơn INV-2026-HK1-HS001 · Số tiền: 1,500,000 VNĐ (Chưa thanh toán)'"></p>
+            </div>
+            <form th:if="${!tuitionPaid}" th:action="@{/portal/tuition/pay}" method="post" style="margin:0;">
+              <button type="submit" class="btn btn-orange">Thanh toán VNPAY ngay</button>
+            </form>
+            <span th:if="${tuitionPaid}" class="pill" style="background:#4CBC9A;">ĐÃ THANH TOÁN</span>
+          </div>
+        </div>
+
+        <!-- ==================== SELF-SERVICE AUTH SCREENS ==================== -->
+        <div th:case="'SCR-AUTH-03'" class="card">
+          <h3 style="margin:0 0 14px;">Thiết bị Tin cậy &amp; Phiên đăng nhập đang hoạt động</h3>
+          <table class="data-table">
+            <thead><tr><th>Thiết bị</th><th>Trình duyệt / OS</th><th>IP</th><th>Mức ACR</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td><b>Windows 11 Workstation</b></td><td>Chrome 131 · Desktop</td><td class="mono">127.0.0.1</td><td class="mono" th:text="${currentAcr}">S2</td><td><span class="pill" style="background:#4CBC9A;">Phiên hiện tại</span></td></tr>
+              <tr><td><b>Android Mobile App</b></td><td>AuthShield-LMS v2.1</td><td class="mono">10.0.2.2</td><td class="mono">S2</td><td><span class="pill" style="background:#4D44B5;">Tin cậy</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div th:case="'SCR-AUTH-04'" class="card">
+          <h3 style="margin:0 0 14px;">Cổng Tự phục vụ Tài khoản, Đổi mật khẩu &amp; Liên kết VNeID Mức 2</h3>
+          <p>Trạng thái định danh VNeID Mức 2: <span class="pill" style="background:#4CBC9A;">Đã xác thực qua NDXP</span></p>
+          <p style="color:#64748b;">Mọi thao tác đổi mật khẩu hoặc thu hồi khóa FIDO2 đều yêu cầu nâng cấp phiên <b>ACR=S2/S3</b> và ghi vào Nhật ký WORM.</p>
+        </div>
+
+        <div th:case="*" class="card">
+          <p>Đang hiển thị phân hệ <b th:text="${activeScreen.code}">SCR</b>.</p>
+        </div>
+
+      </th:block>
+    </main>
+  </div>
+</div>
+</body>
+</html>
