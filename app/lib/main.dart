@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../src/navigation/app_shell.dart';
+import 'src/navigation/app_shell.dart';
 
 /// Điểm khởi chạy chuẩn của Flutter trong Android Studio (`lib/main.dart`)
 /// Thiết kế theo đúng mẫu giao diện Akademi Mobile (Light Lavender #F3F4FF,

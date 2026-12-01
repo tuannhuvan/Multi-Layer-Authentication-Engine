@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hồ sơ cá nhân · AuthShield-LMS (Java Spring Boot)</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/akademi.css}" />
+</head>
+<body>
+<div class="app-shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand-row">
+        <div class="brand-logo">A</div>
+        <div>
+          <div style="font-size:20px;font-weight:800;">Akademi</div>
+          <div style="font-size:10.5px;opacity:0.8;">Java Spring Boot · V2.1</div>
+        </div>
+      </div>
+      <nav>
+        <a th:href="@{/portal}" class="nav-item"><span>← Quay lại Không gian làm việc</span></a>
+        <div class="nav-section-title" th:text="${roleLabel} + ' (' + ${#lists.size(workspaceScreens)} + ')'">Menu</div>
+        <a th:each="scr : ${workspaceScreens}" th:href="@{/portal(screen=${scr.code}, mode='screen')}" class="nav-item">
+          <span th:text="${scr.shortTitle}">Screen</span>
+        </a>
+      </nav>
+    </div>
+    <div style="font-size:11px;opacity:0.75;border-top:1px solid rgba(255,255,255,0.16);padding-top:12px;">
+      AuthShield-LMS · Java 25
+    </div>
+  </aside>
+
+  <!-- MAIN PROFILE AREA MATCHING REFERENCE SCREENSHOT 1:1 -->
+  <div class="main-col">
+    <header class="topbar">
+      <div style="font-size:14px;">
+        <a th:href="@{/portal}" style="color:#94a3b8;font-weight:600;">Home</a>
+        <span style="color:#94a3b8;margin:0 8px;">/</span>
+        <b style="color:#1e293b;">AuthShield-LMS Hà Nội</b>
+      </div>
+      <div class="topbar-right">
+        <span style="display:inline-flex;align-items:center;gap:4px;color:#F26722;font-weight:700;font-size:13px;">
+          🔔 <span style="background:#dc2626;color:#fff;border-radius:4px;padding:1px 6px;font-size:10.5px;">0</span>
+        </span>
+        <button type="button" onclick="document.getElementById('profileMenu2').classList.toggle('open')"
+                style="width:36px;height:36px;border-radius:999px;border:2px solid #fff;background:linear-gradient(180deg,#3b4b75,#6d7ea8,#e68a4d);color:#fff;font-weight:800;cursor:pointer;">
+          <span th:text="${#strings.substring(user.username, 0, 2).toUpperCase()}">US</span>
+        </button>
+        <div id="profileMenu2" class="profile-dropdown">
+          <a th:href="@{/portal/profile}" style="font-weight:700;background:#f3f4f6;">
+            <span style="color:#F26722;">👤</span>
+            <span th:text="${user.username}">username</span>
+          </a>
+          <a th:href="@{/portal/profile}">
+            <span style="color:#F26722;">🎓</span>
+            <span>AuthShield Hà Nội</span>
+          </a>
+          <div style="border-top:1px solid #f1f5f9;"></div>
+          <a th:href="@{/logout}">
+            <span style="color:#F26722;">🚪</span>
+            <span>Logout</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="content-pad">
+      <div class="profile-dashed">
+        <!-- LEFT: Avatar + Name + Code + 3 Pills + Program -->
+        <div style="display:flex;align-items:center;gap:22px;border-right:1px solid #e5e7eb;padding-right:22px;">
+          <div style="width:128px;height:128px;border-radius:999px;flex-shrink:0;background:linear-gradient(180deg,#3b4b75,#6d7ea8,#e68a4d);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;">
+            <svg viewBox="0 0 120 120" width="110" height="110" fill="#0b132b">
+              <circle cx="60" cy="44" r="22"></circle>
+              <path d="M22 116c2-24 18-38 38-38s36 14 38 38H22z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 style="margin:0;font-size:28px;font-weight:700;color:#111827;" th:text="${displayName}">Name</h2>
+            <div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;color:#374151;" th:text="${user.code}">HS001</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;">
+              <span class="pill" style="background:#F26722;" th:text="${user.badges[0]}">NoKhoa</span>
+              <span class="pill" style="background:#5CB85C;" th:text="${user.badges[1]}">HD</span>
+              <span class="pill" style="background:#2E74B5;" th:text="${user.badges[2]}">Term 4</span>
+            </div>
+            <div style="font-size:16.5px;color:#4b5563;" th:text="${user.program}">Program</div>
+          </div>
+        </div>
+
+        <!-- RIGHT: 2-Column Metadata Grid -->
+        <div class="profile-meta-grid">
+          <div>
+            <div class="profile-meta-row">
+              <span style="color:#F26722;">🎂</span>
+              <div><div style="font-size:16px;font-weight:700;">Date of birth</div><div class="mono" style="font-size:16.5px;color:#64748b;" th:text="${user.dob}">14/09/2009</div></div>
+            </div>
+            <div class="profile-meta-row">
+              <span style="color:#F26722;">⚥</span>
+              <div><div style="font-size:16px;font-weight:700;">Gender</div><div style="font-size:16.5px;color:#64748b;" th:text="${user.gender}">Male</div></div>
+            </div>
+            <div class="profile-meta-row">
+              <span style="color:#F26722;">➤</span>
+              <div><div style="font-size:16px;font-weight:700;">Address</div><div style="font-size:16.5px;color:#64748b;" th:text="${user.address}">Address</div></div>
+            </div>
+            <div class="profile-meta-row" style="border-bottom:none;">
+              <span style="color:#F26722;">📞</span>
+              <div><div style="font-size:16px;font-weight:700;">Telephone</div><div class="mono" style="font-size:16.5px;color:#64748b;" th:text="${user.telephone}">0376621227</div></div>
+            </div>
+          </div>
+          <div>
+            <div class="profile-meta-row">
+              <span style="color:#F26722;">🪪</span>
+              <div><div style="font-size:16px;font-weight:700;">Identity Number</div><div class="mono" style="font-size:16.5px;color:#64748b;" th:text="${user.identityNumber}">001204028345</div></div>
+            </div>
+            <div class="profile-meta-row">
+              <span style="color:#F26722;">📅</span>
+              <div><div style="font-size:16px;font-weight:700;">Date issue</div><div class="mono" style="font-size:16.5px;color:#64748b;" th:text="${user.dateIssue}">10/05/2021</div></div>
+            </div>
+            <div class="profile-meta-row" style="border-bottom:none;">
+              <span style="color:#F26722;">🔍</span>
+              <div><div style="font-size:16px;font-weight:700;">Place Issue</div><div style="font-size:16.5px;color:#64748b;" th:text="${user.placeIssue}">Place</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Decision Button -->
+      <div style="margin-top:18px;">
+        <button type="button" class="btn btn-outline-orange"
+                onclick="var el=document.getElementById('relatedDecisions'); el.style.display = el.style.display === 'none' ? 'block' : 'none';">
+          Related Decision
+        </button>
+        <div id="relatedDecisions" class="card" style="display:none;margin-top:12px;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Số Quyết định</th><th>Ngày ký</th><th>Nội dung</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono" style="color:#F26722;font-weight:700;">QĐ-2026-014</td>
+                <td class="mono">05/09/2026</td>
+                <td th:text="'Quyết định xác nhận phạm vi công tác/học tập cho ' + ${user.code}">Decision</td>
+                <td><span class="pill" style="background:#5CB85C;">Hiệu lực</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

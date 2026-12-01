@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập &amp; Đăng ký · AuthShield-LMS (Java Spring Boot)</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/akademi.css}" />
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <!-- Left Full-Height Akademi Brand Column -->
+    <div class="login-brand">
+      <div>
+        <div class="brand-row">
+          <div class="brand-logo" style="background:#F26722;">A</div>
+          <div>
+            <div style="font-size:28px;font-weight:800;">Akademi</div>
+            <div style="font-size:15px;opacity:0.85;">AuthShield-LMS · Java 25 + Spring Boot</div>
+          </div>
+        </div>
+        <h1 style="font-size:30px;line-height:1.35;margin-top:36px;">
+          Cổng Xác Thực Tập Trung SSO-MFA &amp; Quản Trị Học Đường
+        </h1>
+        <p style="font-size:17px;opacity:0.88;line-height:1.65;margin-top:16px;">
+          Đăng nhập theo đúng phân hệ: hệ thống sẽ tự động điều hướng về đúng trang và chỉ hiển thị menu thuộc quyền hạn tài khoản (RBAC/ABAC &amp; Anti-IDOR).
+        </p>
+
+        <div style="margin-top:32px;display:flex;flex-direction:column;gap:14px;font-size:16.5px;">
+          <div style="background:rgba(255,255,255,0.12);padding:14px 18px;border-radius:14px;">🔐 Xác thực đa tầng ACR: S1 / S2 (MFA) / S3 (Soft-HSM)</div>
+          <div style="background:rgba(255,255,255,0.12);padding:14px 18px;border-radius:14px;">🔄 Workspace Switcher cho Người Kiêm Nhiệm (Board / Teacher)</div>
+          <div style="background:rgba(255,255,255,0.12);padding:14px 18px;border-radius:14px;">👨‍👩‍👧 Cổng Phụ huynh (Parents) tra cứu Điểm &amp; Học phí VNPAY</div>
+        </div>
+      </div>
+      <div style="font-size:15px;opacity:0.8;border-top:1px solid rgba(255,255,255,0.2);padding-top:18px;">
+        Zero-Trust LMS · TCVN 11930 L3 · Spring Boot 4 + Thymeleaf
+      </div>
+    </div>
+
+    <!-- Right Full-Height Login & Register Pane -->
+    <div class="login-form-pane">
+      <div class="login-form-inner">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <h2 id="authTitle" style="margin:0;font-size:28px;font-weight:800;">Đăng nhập hệ thống</h2>
+          <button type="button" id="toggleAuthModeBtn" class="btn btn-outline-orange" style="padding:8px 16px;font-size:15px;"
+                  onclick="toggleAuthMode()">Đăng ký tài khoản</button>
+        </div>
+        <p id="authSub" style="margin:8px 0 0;font-size:16.5px;color:#64748b;">
+          Chọn đúng cổng đăng nhập dành cho <b>Staff &amp; Student</b> hoặc <b>Parents</b>
+        </p>
+
+        <!-- LOGIN SECTION -->
+        <div id="loginSection">
+          <!-- 2-DIRECTION BUTTONS MATCHING REFERENCE SCREENSHOT -->
+          <div class="portal-tabs">
+            <a th:href="@{/login(portal='STAFF_STUDENT')}"
+               th:classappend="${portal != 'PARENTS'} ? ' active' : ''"
+               class="portal-tab-btn">Staff &amp; Student</a>
+            <a th:href="@{/login(portal='PARENTS')}"
+               th:classappend="${portal == 'PARENTS'} ? ' active' : ''"
+               class="portal-tab-btn">Parents</a>
+          </div>
+
+          <div th:if="${errorMsg}" class="alert alert-err" th:text="${errorMsg}"></div>
+
+          <!-- STAFF & STUDENT FORM -->
+          <form th:if="${portal != 'PARENTS'}" th:action="@{/login}" method="post">
+            <input type="hidden" name="portal" value="STAFF_STUDENT" />
+            <div style="margin-bottom:18px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Tên đăng nhập (SSO)</label>
+              <input id="usernameInput" type="text" name="username" value="gv_kiem_pho_ht_01" class="input" required />
+            </div>
+            <div style="margin-bottom:20px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Mật khẩu</label>
+              <input type="password" name="password" value="AuthShield@2026" class="input" required />
+            </div>
+
+            <div style="margin-bottom:24px;">
+              <div style="font-size:15.5px;font-weight:700;color:#64748b;margin-bottom:10px;">Chọn nhanh tài khoản kiểm thử phân quyền menu:</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button type="button" class="btn" style="background:#f3f4ff;color:#303972;" onclick="document.getElementById('usernameInput').value='gv_kiem_pho_ht_01'">Phó HT + GV</button>
+                <button type="button" class="btn" style="background:#f3f4ff;color:#303972;" onclick="document.getElementById('usernameInput').value='hieu_truong_01'">Hiệu Trưởng</button>
+                <button type="button" class="btn" style="background:#f3f4ff;color:#303972;" onclick="document.getElementById('usernameInput').value='gv_thinh_giang_01'">GV Bộ môn</button>
+                <button type="button" class="btn" style="background:#f3f4ff;color:#303972;" onclick="document.getElementById('usernameInput').value='hs_nguyen_an_12a1'">Học sinh</button>
+                <button type="button" class="btn" style="background:#f3f4ff;color:#303972;" onclick="document.getElementById('usernameInput').value='admin_root'">Admin</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-orange" style="width:100%;padding:16px;border-radius:10px;font-size:18px;">
+              Đăng nhập Staff &amp; Student
+            </button>
+          </form>
+
+          <!-- PARENTS FORM -->
+          <form th:if="${portal == 'PARENTS'}" th:action="@{/login}" method="post">
+            <input type="hidden" name="portal" value="PARENTS" />
+            <div style="margin-bottom:18px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Số điện thoại Phụ huynh đã đăng ký</label>
+              <input type="tel" name="phone" value="0912345678" class="input" required />
+            </div>
+            <div style="margin-bottom:22px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Mã xác thực OTP 6 số</label>
+              <input type="text" name="otp" value="886622" class="input mono" required />
+            </div>
+            <button type="submit" class="btn btn-orange" style="width:100%;padding:16px;border-radius:10px;font-size:18px;">
+              Đăng nhập Cổng Phụ huynh (Parents)
+            </button>
+          </form>
+        </div>
+
+        <!-- REGISTER SECTION (Full-screen toggle) -->
+        <div id="registerSection" style="display:none;margin-top:24px;">
+          <div id="regAlert" class="alert alert-ok" style="display:none;">
+            Yêu cầu đăng ký tài khoản đã được gửi tới Quản trị viên phê duyệt &amp; liên kết VNeID L2!
+          </div>
+          <form onsubmit="event.preventDefault(); document.getElementById('regAlert').style.display='block';">
+            <div style="margin-bottom:16px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Họ và tên</label>
+              <input type="text" class="input" placeholder="Nguyễn Văn A" required />
+            </div>
+            <div style="margin-bottom:16px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Đối tượng đăng ký</label>
+              <select class="input">
+                <option>Học sinh (Student)</option>
+                <option>Phụ huynh (Parents — Liên kết mã HS)</option>
+                <option>Giáo viên / Cán bộ (Staff)</option>
+              </select>
+            </div>
+            <div style="margin-bottom:16px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Số điện thoại / Email trường</label>
+              <input type="text" class="input" placeholder="0912345678 hoặc email@authshield.edu.vn" required />
+            </div>
+            <div style="margin-bottom:22px;">
+              <label style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;">Mật khẩu mới</label>
+              <input type="password" class="input" placeholder="Tối thiểu 8 ký tự" required />
+            </div>
+            <button type="submit" class="btn btn-orange" style="width:100%;padding:16px;border-radius:10px;font-size:18px;">
+              Gửi đăng ký tài khoản
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  function toggleAuthMode() {
+    var loginEl = document.getElementById('loginSection');
+    var regEl = document.getElementById('registerSection');
+    var titleEl = document.getElementById('authTitle');
+    var subEl = document.getElementById('authSub');
+    var btnEl = document.getElementById('toggleAuthModeBtn');
+    var isLoginVisible = loginEl.style.display !== 'none';
+    loginEl.style.display = isLoginVisible ? 'none' : 'block';
+    regEl.style.display = isLoginVisible ? 'block' : 'none';
+    titleEl.textContent = isLoginVisible ? 'Đăng ký tài khoản' : 'Đăng nhập hệ thống';
+    subEl.innerHTML = isLoginVisible
+      ? 'Điền thông tin để kích hoạt tài khoản <b>Staff &amp; Student</b> hoặc <b>Parents</b>'
+      : 'Chọn đúng cổng đăng nhập dành cho <b>Staff &amp; Student</b> hoặc <b>Parents</b>';
+    btnEl.textContent = isLoginVisible ? 'Quay lại Đăng nhập' : 'Đăng ký tài khoản';
+  }
+</script>
+</body>
+</html>

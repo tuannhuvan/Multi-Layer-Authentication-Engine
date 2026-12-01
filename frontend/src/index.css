@@ -7,6 +7,10 @@
    - Never overrides .text-white globally so Sidebar & Buttons stay crisp white!
    ========================================================================== */
 @layer base {
+  html {
+    font-size: 20px;
+  }
+
   body {
     font-family: 'Poppins', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #f3f4ff;
