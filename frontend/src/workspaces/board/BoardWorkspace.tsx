@@ -73,14 +73,14 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
       <div className="akademi-card px-5 py-3.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-lg bg-purple-500/20 px-2.5 py-1 font-extrabold text-[#4D44B5]">
-              🟣 PHÂN KHU 2 · BOARD WORKSPACE ({activeScreen})
+            <span className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 font-semibold text-[#1D4ED8]">
+              PHÂN KHU 2 · BOARD WORKSPACE ({activeScreen})
             </span>
-            <span className="text-[#4A517D]">
-              Ngữ cảnh điều hành toàn trường (<code className="font-mono text-[#4D44B5]">X-Workspace-Context: BOARD</code>).
+            <span className="text-[#334155]">
+              Ngữ cảnh điều hành toàn trường (<code className="font-mono text-[#2563EB]">X-Workspace-Context: BOARD</code>).
             </span>
           </div>
-          <span className="rounded-full border border-purple-500/40 bg-purple-500/10 px-2.5 py-0.5 font-mono text-[11px] text-[#4D44B5]">
+          <span className="rounded-full border border-[#DCE7F5] bg-[#F4F8FD] px-2.5 py-0.5 font-mono text-[11px] text-[#0284C7]">
             Checker S3 · SoD-02 Enforced
           </span>
         </div>
@@ -92,40 +92,40 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
           {/* 4 Executive KPIs */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="akademi-card p-4">
-              <div className="text-[#7E7791]">1. Sĩ số & Chuyên cần hôm nay (UC-BRD-01)</div>
-              <div className="mt-1.5 text-2xl font-black text-[#178A68]">98.4% Có mặt</div>
-              <div className="mt-1 text-[#7E7791]">1,240 HS · 18 Nghỉ có phép · 4 Không phép</div>
+              <div className="text-[#64748B]">1. Sĩ số & Chuyên cần hôm nay (UC-BRD-01)</div>
+              <div className="mt-1.5 text-2xl font-black text-[#047857]">98.4% Có mặt</div>
+              <div className="mt-1 text-[#64748B]">1,240 HS · 18 Nghỉ có phép · 4 Không phép</div>
             </div>
             <div className="akademi-card p-4">
-              <div className="text-[#7E7791]">2. Tiến độ Ký khóa S3 Toàn trường (UC-BRD-03)</div>
-              <div className="mt-1.5 text-2xl font-black text-[#4D44B5]">86 / 90 Lớp-Môn</div>
-              <div className="mt-1 text-[#7E7791]">95.5% Đã ký khóa S3 · Còn 4 sổ DRAFT</div>
+              <div className="text-[#64748B]">2. Tiến độ Ký khóa S3 Toàn trường (UC-BRD-03)</div>
+              <div className="mt-1.5 text-2xl font-black text-[#2563EB]">86 / 90 Lớp-Môn</div>
+              <div className="mt-1 text-[#64748B]">95.5% Đã ký khóa S3 · Còn 4 sổ DRAFT</div>
             </div>
             <div className="akademi-card p-4">
-              <div className="text-[#7E7791]">3. Đơn Phúc khảo Chờ duyệt (UC-BRD-06)</div>
+              <div className="text-[#64748B]">3. Đơn Phúc khảo Chờ duyệt (UC-BRD-06)</div>
               <div className="mt-1.5 text-2xl font-black text-rose-400">
                 {appeals.filter((a) => a.status === 'PENDING_APPROVAL').length} Đơn chờ Checker
               </div>
-              <div className="mt-1 text-[#E11D48]">Yêu cầu thẩm định & ký mở khóa 24h</div>
+              <div className="mt-1 text-[#DC2626]">Yêu cầu thẩm định & ký mở khóa 24h</div>
             </div>
             <div className="akademi-card p-4">
-              <div className="text-[#7E7791]">4. Tỷ lệ Thu Học phí Học kỳ (UC-BRD-11)</div>
-              <div className="mt-1.5 text-2xl font-black text-[#4D44B5]">94.2% Hoàn thành</div>
-              <div className="mt-1 text-[#7E7791]">Đối soát tự động VNPAY / MoMo</div>
+              <div className="text-[#64748B]">4. Tỷ lệ Thu Học phí Học kỳ (UC-BRD-11)</div>
+              <div className="mt-1.5 text-2xl font-black text-[#2563EB]">94.2% Hoàn thành</div>
+              <div className="mt-1 text-[#64748B]">Đối soát tự động VNPAY / MoMo</div>
             </div>
           </div>
 
           {/* Bộ lọc (Filters) SCR-BRD-01 */}
           <div className="akademi-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+              <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                 SCR-BRD-01 · Biểu Đồ Phổ Điểm & Giám Sát Tiến Độ Vào Điểm Các Khối Lớp
               </h3>
               <div className="flex flex-wrap gap-2">
                 <select
                   value={brd01GradeFilter}
                   onChange={(e) => setBrd01GradeFilter(e.target.value)}
-                  className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+                  className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
                 >
                   <option value="ALL">Khối lớp: Tất cả</option>
                   <option value="K10">Khối 10</option>
@@ -135,7 +135,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                 <select
                   value={brd01SubjectFilter}
                   onChange={(e) => setBrd01SubjectFilter(e.target.value)}
-                  className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+                  className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
                 >
                   <option value="ALL">Tổ bộ môn: Tất cả</option>
                   <option value="MATH">Toán học</option>
@@ -145,7 +145,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                 <select
                   value={brd01SheetStatusFilter}
                   onChange={(e) => setBrd01SheetStatusFilter(e.target.value)}
-                  className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+                  className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
                 >
                   <option value="ALL">Trạng thái Sổ điểm: Tất cả</option>
                   <option value="DRAFT">Chưa khóa (DRAFT)</option>
@@ -164,23 +164,23 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                 { label: 'Học lực YẾU (< 5.0)', pct: '3.0%', color: 'bg-rose-500' },
               ].map((b, i) => (
                 <div key={i} className="akademi-inset p-3.5">
-                  <div className="flex justify-between font-bold text-[#303972]">
+                  <div className="flex justify-between font-bold text-[#0F172A]">
                     <span>{b.label}</span>
                     <span>{b.pct}</span>
                   </div>
-                  <div className="mt-2 h-2.5 w-full rounded-full bg-[#E6E8F8] text-[#4D44B5]">
+                  <div className="mt-2 h-2.5 w-full rounded-full bg-[#DCE7F5] text-[#2563EB]">
                     <div className={`h-2.5 rounded-full ${b.color}`} style={{ width: b.pct }} />
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="akademi-inset border-[#FB7D5B]/40 p-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="akademi-inset border-[#0284C7]/40 p-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-bold text-[#D97706]">
+                <div className="font-bold text-[#B45309]">
                   ⚠️ Lớp 12A1 — Môn Toán học (GV: TS. Nguyễn Văn Minh) đang ở trạng thái DRAFT
                 </div>
-                <div className="text-[#7E7791]">
+                <div className="text-[#64748B]">
                   Sắp đến hạn khóa sổ (20/12/2026). Cần hoàn tất nhập điểm và ký khóa S3.
                 </div>
               </div>
@@ -205,7 +205,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
         <div className="akademi-card p-5 text-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+              <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                 SCR-BRD-02 · Tra Cứu Hồ Sơ Học Sinh 360° & Đánh Giá Viên Chức Giáo Viên (UC-BRD-04, UC-BRD-09)
               </h3>
             </div>
@@ -213,7 +213,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
               <button
                 onClick={() => setBrd02Tab('STUDENTS')}
                 className={`rounded-xl px-3.5 py-1.5 font-bold ${
-                  brd02Tab === 'STUDENTS' ? 'bg-[#4D44B5] text-white' : 'bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
+                  brd02Tab === 'STUDENTS' ? 'bg-[#2563EB] text-white' : 'bg-[#F4F8FD] text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Tab 1: Hồ sơ Học sinh Toàn trường (360°)
@@ -221,7 +221,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
               <button
                 onClick={() => setBrd02Tab('TEACHERS')}
                 className={`rounded-xl px-3.5 py-1.5 font-bold ${
-                  brd02Tab === 'TEACHERS' ? 'bg-[#4D44B5] text-white' : 'bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
+                  brd02Tab === 'TEACHERS' ? 'bg-[#2563EB] text-white' : 'bg-[#F4F8FD] text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Tab 2: Hồ sơ & Đánh giá Giáo viên
@@ -231,7 +231,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                 value={brd02Search}
                 onChange={(e) => setBrd02Search(e.target.value)}
                 placeholder="Tìm Mã HS, Mã GV, Mã MOET, Họ tên..."
-                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+                className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
               />
             </div>
           </div>
@@ -260,13 +260,13 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
               ].map((s) => (
                 <div key={s.code} className="akademi-inset p-4 space-y-2">
                   <div className="flex justify-between">
-                    <span className="font-bold text-[#303972]">
+                    <span className="font-bold text-[#0F172A]">
                       {s.name} ({s.code} · Lớp {s.cls})
                     </span>
-                    <span className="font-mono text-[#4D44B5]">{s.moet}</span>
+                    <span className="font-mono text-[#2563EB]">{s.moet}</span>
                   </div>
-                  <div className="text-[#4A517D]">
-                    ĐTB Học kỳ: <b className="text-[#178A68]">{s.gpa}</b> · Hạnh kiểm: <b>{s.conduct}</b> · Học phí:{' '}
+                  <div className="text-[#334155]">
+                    ĐTB Học kỳ: <b className="text-[#047857]">{s.gpa}</b> · Hạnh kiểm: <b>{s.conduct}</b> · Học phí:{' '}
                     <b>{s.tuition}</b>
                   </div>
                 </div>
@@ -295,11 +295,11 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                   className="flex flex-wrap items-center justify-between gap-2 akademi-inset p-4"
                 >
                   <div>
-                    <div className="font-bold text-[#303972]">
+                    <div className="font-bold text-[#0F172A]">
                       {t.name} ({t.code} · {t.dept})
                     </div>
-                    <div className="text-[#7E7791]">
-                      Loại hình: {t.type} · Xếp loại viên chức: <b className="text-[#178A68]">{t.rating}</b>
+                    <div className="text-[#64748B]">
+                      Loại hình: {t.type} · Xếp loại viên chức: <b className="text-[#047857]">{t.rating}</b>
                     </div>
                   </div>
                   <button
@@ -309,7 +309,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                         'Đã cập nhật teacher_profiles.annual_evaluation_rating.'
                       )
                     }
-                    className="rounded-xl bg-[#4D44B5] px-3 py-1.5 font-bold text-white"
+                    className="rounded-xl bg-[#2563EB] px-3 py-1.5 font-bold text-white"
                   >
                     Cập nhật đánh giá viên chức
                   </button>
@@ -327,7 +327,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
             <select
               value={brd03TypeFilter}
               onChange={(e) => setBrd03TypeFilter(e.target.value as 'ALL' | 'SCHEDULE' | 'BUDGET')}
-              className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+              className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
             >
               <option value="ALL">Loại phê duyệt: Tất cả</option>
               <option value="SCHEDULE">Thời khóa biểu & Phân công chuyên môn (acr = S3)</option>
@@ -339,11 +339,11 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
             <div className="akademi-card p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+                  <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                     Khu vực 1 · Phê Duyệt Bảng Phân Công Chuyên Môn & Thời Khóa Biểu (UC-BRD-05 · acr = S3)
                   </h3>
-                  <p className="text-[#7E7791]">
-                    Ngay khi duyệt, bảng <code className="font-mono text-[#4D44B5]">teaching_assignments</code> chính thức trở thành nguồn dữ liệu gốc cho bộ lọc <b>Anti-IDOR Guard</b> của Giáo viên.
+                  <p className="text-[#64748B]">
+                    Ngay khi duyệt, bảng <code className="font-mono text-[#2563EB]">teaching_assignments</code> chính thức trở thành nguồn dữ liệu gốc cho bộ lọc <b>Anti-IDOR Guard</b> của Giáo viên.
                   </p>
                 </div>
                 <button
@@ -360,7 +360,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                   🟡 Phê Duyệt & Áp Dụng Phân Công (Ký Số S3)
                 </button>
               </div>
-              <div className="akademi-inset p-3.5 font-mono text-[#4A517D]">
+              <div className="akademi-inset p-3.5 font-mono text-[#334155]">
                 • Lớp 12A1 — Môn Toán học: TS. Nguyễn Văn Minh (Thứ 2 Tiết 1-2, Thứ 5 Tiết 3-4) — [APPROVED]
                 <br />• Lớp 12A2 — Môn Toán học: ThS. Lê Thị Lan (Thứ 3 Tiết 1-2) — [APPROVED]
               </div>
@@ -369,16 +369,16 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
 
           {(brd03TypeFilter === 'ALL' || brd03TypeFilter === 'BUDGET') && (
             <div className="akademi-card p-5 space-y-3">
-              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+              <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                 Khu vực 2 · Phê Duyệt Dự Trù Cơ Sở Vật Chất (UC-BRD-10 · facility_budget_requests)
               </h3>
               <div className="akademi-inset p-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-[#303972]">
+                  <div className="font-bold text-[#0F172A]">
                     FB-2026-01 · Tổ Toán - Tin: Nâng cấp 35 máy tính phòng Lab AI & Khảo thí trực tuyến
                   </div>
-                  <div className="text-[#7E7791]">
-                    Chi phí dự kiến: <b className="text-[#D97706]">420,000,000 VNĐ</b> · Người đề xuất: TS. Nguyễn Văn Minh
+                  <div className="text-[#64748B]">
+                    Chi phí dự kiến: <b className="text-[#B45309]">420,000,000 VNĐ</b> · Người đề xuất: TS. Nguyễn Văn Minh
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -386,7 +386,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                     onClick={() =>
                       onNotify('UC-BRD-10 · Đã phê duyệt dự trù CSVC FB-2026-01', 'Trạng thái chuyển sang APPROVED.')
                     }
-                    className="rounded-xl bg-[#4CBC9A] px-3.5 py-1.5 font-bold text-white"
+                    className="rounded-xl bg-[#0284C7] px-3.5 py-1.5 font-bold text-white"
                   >
                     Phê duyệt (acr = S2)
                   </button>
@@ -402,11 +402,11 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
         <div className="akademi-card p-5 text-xs space-y-4">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
             <div>
-              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+              <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                 SCR-BRD-04 · Trung Tâm Phê Duyệt Mở Khóa Sửa Điểm (Maker-Checker SoD-02 — Hình 8)
               </h3>
-              <p className="text-[#7E7791]">
-                Chốt chặn <b>SoD-02</b>: Nếu tài khoản đang đăng nhập trùng với Người tạo đơn (<code className="font-mono text-[#D97706]">session.user_id == appeal.maker_id</code>), nút Phê duyệt bị khóa cứng (`Disabled`).
+              <p className="text-[#64748B]">
+                Chốt chặn <b>SoD-02</b>: Nếu tài khoản đang đăng nhập trùng với Người tạo đơn (<code className="font-mono text-[#B45309]">session.user_id == appeal.maker_id</code>), nút Phê duyệt bị khóa cứng (`Disabled`).
               </p>
             </div>
 
@@ -417,12 +417,12 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                 value={appealSearch}
                 onChange={(e) => setAppealSearch(e.target.value)}
                 placeholder="Tìm mã đơn GA-2026-..., GV, HS..."
-                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+                className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
               />
               <select
                 value={appealStatusFilter}
                 onChange={(e) => setAppealStatusFilter(e.target.value)}
-                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+                className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
               >
                 <option value="ALL">Trạng thái đơn: Tất cả</option>
                 <option value="PENDING_APPROVAL">Chờ thẩm định (PENDING_APPROVAL)</option>
@@ -442,17 +442,17 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-purple-500/20 px-2.5 py-0.5 font-mono font-bold text-[#4D44B5]">
+                      <span className="rounded bg-purple-500/20 px-2.5 py-0.5 font-mono font-bold text-[#2563EB]">
                         {ap.appeal_code}
                       </span>
-                      <span className="font-bold text-[#303972]">
+                      <span className="font-bold text-[#0F172A]">
                         HS: {ap.student_name} ({ap.student_code}) · Lớp {ap.class_id} (Toán học)
                       </span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 font-bold ${
                           ap.status === 'APPROVED'
-                            ? 'bg-emerald-500/20 text-[#178A68]'
-                            : 'bg-amber-500/20 text-[#D97706]'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 border border-amber-200 text-[#B45309]'
                         }`}
                       >
                         {ap.status === 'APPROVED'
@@ -460,32 +460,32 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                           : 'CHỜ CHECKER THẨM ĐỊNH'}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] text-[#4D44B5]">
+                    <span className="font-mono text-[11px] text-[#2563EB]">
                       Minh chứng MinIO/S3: {ap.evidence_file_uri}
                     </span>
                   </div>
 
-                  <div className="text-[#4A517D]">
+                  <div className="text-[#334155]">
                     Cột điểm: <b>{ap.score_component}</b> · Điểm cũ:{' '}
                     <b className="text-rose-400">{ap.old_score}</b> → Điểm đề xuất:{' '}
-                    <b className="text-[#178A68]">{ap.proposed_new_score}</b> · Lý do: <i>{ap.reason}</i>
+                    <b className="text-[#047857]">{ap.proposed_new_score}</b> · Lý do: <i>{ap.reason}</i>
                   </div>
 
                   {isSelfMaker && (
-                    <div className="rounded-xl border border-rose-500/50 bg-[#FF4550]/15 p-3 text-[#BE123C]">
+                    <div className="rounded-xl border border-rose-500/50 bg-[#DC2626]/15 p-3 text-[#B91C1C]">
                       🚫 <b>Chốt chặn SoD-02 trên Giao diện</b>: Tài khoản hiện tại (<b>{session.username}</b>) chính là Người tạo đơn (`maker_id`). Nút <b>"Phê duyệt & Mở khóa"</b> đã bị khóa cứng (`Disabled`). Vui lòng chuyển sang tài khoản <b>Hiệu Trưởng (`hieu_truong_01`)</b> để duyệt hoặc bấm nút Test API Chặn SoD-02 bên dưới.
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E8F8] pt-3">
-                    <div className="font-mono text-[11px] text-[#7E7791]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE7F5] pt-3">
+                    <div className="font-mono text-[11px] text-[#64748B]">
                       Maker: {ap.maker_username} ({ap.maker_s3_sig})
                       {ap.checker_s3_sig && ` · Checker S3: ${ap.checker_s3_sig}`}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => onApproveAppealChecker(ap.appeal_code, true)}
-                        className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 font-bold text-[#E11D48] hover:bg-rose-500/20"
+                        className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 font-bold text-[#DC2626] hover:bg-rose-500/20"
                       >
                         Test Gọi API Tự Duyệt (Chặn 403 SoD-02)
                       </button>
@@ -510,7 +510,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
         <div className="akademi-card p-5 text-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+              <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                 SCR-BRD-05 · Ký Số Điện Tử Bảng Điểm Khóa, Học Bạ & Văn Bằng Tốt Nghiệp (S3/HSM)
               </h3>
             </div>
@@ -518,7 +518,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
               <button
                 onClick={() => setBrd05Tab('GRADE_SHEETS')}
                 className={`rounded-xl px-3.5 py-1.5 font-bold ${
-                  brd05Tab === 'GRADE_SHEETS' ? 'bg-[#4D44B5] text-white' : 'bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
+                  brd05Tab === 'GRADE_SHEETS' ? 'bg-[#2563EB] text-white' : 'bg-[#F4F8FD] text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Tab 1: Ký chốt sổ Bảng điểm Lớp-Môn
@@ -526,7 +526,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
               <button
                 onClick={() => setBrd05Tab('TRANSCRIPTS')}
                 className={`rounded-xl px-3.5 py-1.5 font-bold ${
-                  brd05Tab === 'TRANSCRIPTS' ? 'bg-[#4D44B5] text-white' : 'bg-[#F3F4FF] text-[#303972] text-[#7E7791]'
+                  brd05Tab === 'TRANSCRIPTS' ? 'bg-[#2563EB] text-white' : 'bg-[#F4F8FD] text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Tab 2: Ký số Học bạ Điện tử & Văn bằng
@@ -534,7 +534,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
               <select
                 value={docTypeFilter}
                 onChange={(e) => setDocTypeFilter(e.target.value)}
-                className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+                className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
               >
                 <option value="ALL">Loại văn bản: Tất cả</option>
                 <option value="TRANSCRIPT">Học bạ điện tử cuối năm</option>
@@ -546,10 +546,10 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
           {brd05Tab === 'GRADE_SHEETS' ? (
             <div className="akademi-inset p-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-bold text-[#303972]">
+                <div className="font-bold text-[#0F172A]">
                   GS-2026-HK1-12A2-MATH · Lớp 12A2 — Môn Toán học (Đã khóa bởi GV: SIG-S3-HSM-998811)
                 </div>
-                <div className="text-[#7E7791]">
+                <div className="text-[#64748B]">
                   Chờ Hiệu trưởng / Phó Hiệu trưởng ký số `board_s3_sig` chốt sổ (`BOARD_FINAL_SIGNED`).
                 </div>
               </div>
@@ -592,10 +592,10 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                   className="flex flex-wrap items-center justify-between gap-2 akademi-inset p-4"
                 >
                   <div>
-                    <div className="font-bold text-[#303972]">
+                    <div className="font-bold text-[#0F172A]">
                       {hb.serial} · Học sinh: {hb.student} · GPA: {hb.gpa} ({hb.rank})
                     </div>
-                    <div className="font-mono text-[11px] text-[#7E7791]">
+                    <div className="font-mono text-[11px] text-[#64748B]">
                       document_sha256: {hb.sha256}
                     </div>
                   </div>
@@ -608,7 +608,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                         )
                       )
                     }
-                    className="rounded-xl bg-purple-600 px-3.5 py-2 font-bold text-white hover:bg-purple-500"
+                    className="rounded-xl bg-[#2563EB] px-3.5 py-2 font-bold text-white hover:bg-[#1D4ED8]"
                   >
                     {hb.signed ? '✅ Đã Ký Số S3 (Ký Lại / Xem PDF)' : '✍️ Ký Số Soft-HSM / PKI (acr = S3)'}
                   </button>
@@ -628,7 +628,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
               onChange={(e) =>
                 setBrd06SectionFilter(e.target.value as 'ALL' | 'FINANCE' | 'ANNOUNCEMENTS' | 'MOET')
               }
-              className="rounded-xl border border-[#D5D9F2] bg-[#F3F4FF] text-[#303972] px-3 py-1.5 text-[#303972]"
+              className="rounded-xl border border-[#CBD5E1] bg-[#F4F8FD] text-[#0F172A] px-3 py-1.5 text-[#0F172A]"
             >
               <option value="ALL">Phân mục hiển thị: Tất cả 3 Khu vực</option>
               <option value="FINANCE">Khu vực 1: Báo cáo Thu chi Học phí</option>
@@ -639,37 +639,37 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="akademi-card p-5 space-y-2.5">
-              <h3 className="text-sm font-bold uppercase text-[#178A68]">
+              <h3 className="text-sm font-bold uppercase text-[#047857]">
                 1. Báo Cáo Thu Chi Học Phí (UC-BRD-11)
               </h3>
               <div className="akademi-inset p-3.5 space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-[#7E7791]">Tổng thu VNPAY / MoMo / Napas:</span>
-                  <span className="font-bold text-[#178A68]">5.24 Tỷ VNĐ (94.2%)</span>
+                  <span className="text-[#64748B]">Tổng thu VNPAY / MoMo / Napas:</span>
+                  <span className="font-bold text-[#047857]">5.24 Tỷ VNĐ (94.2%)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#7E7791]">Công nợ tồn đọng:</span>
-                  <span className="font-bold text-[#D97706]">320 Triệu VNĐ (72 HS)</span>
+                  <span className="text-[#64748B]">Công nợ tồn đọng:</span>
+                  <span className="font-bold text-[#B45309]">320 Triệu VNĐ (72 HS)</span>
                 </div>
               </div>
             </div>
 
             <div className="akademi-card p-5 space-y-2.5">
-              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+              <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                 2. Thông Báo & Chỉ Đạo Phản Ánh (UC-BRD-12..13)
               </h3>
               <div className="akademi-inset p-3.5 space-y-2">
-                <div className="font-bold text-[#303972]">
+                <div className="font-bold text-[#0F172A]">
                   Phản ánh FDB-02: Đèn chiếu sáng khu tự học thư viện tầng 2
                 </div>
-                <div className="text-[#7E7791]">
+                <div className="text-[#64748B]">
                   Chỉ đạo (`resolution_directive`): Giao Ban CSVC lắp đặt bổ sung trước 30/11/2026.
                 </div>
                 <button
                   onClick={() =>
                     onNotify('UC-BRD-12 · Đã ban hành thông báo toàn trường', 'Đã đẩy xuống Web, Mobile App & SMS.')
                   }
-                  className="rounded-lg bg-sky-600 px-3 py-1.5 font-bold text-[#303972]"
+                  className="rounded-lg bg-sky-600 px-3 py-1.5 font-bold text-[#0F172A]"
                 >
                   📢 Ban Hành Thông Báo Mới
                 </button>
@@ -677,11 +677,11 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
             </div>
 
             <div className="akademi-card p-5 space-y-2.5">
-              <h3 className="text-sm font-bold uppercase text-[#4D44B5]">
+              <h3 className="text-sm font-bold uppercase text-[#2563EB]">
                 3. Đồng Bộ CSDL Ngành Bộ GD&ĐT (UC-BRD-14)
               </h3>
               <div className="akademi-inset p-3.5 space-y-2">
-                <div className="text-[#4A517D]">
+                <div className="text-[#334155]">
                   Gói dữ liệu: Danh sách HS, Đội ngũ GV, Phổ điểm & Học bạ điện tử S3.
                 </div>
                 <button
@@ -691,7 +691,7 @@ export const BoardWorkspace: React.FC<BoardWorkspaceProps> = ({
                       'MOET Response Code: 200_SYNC_OK · SHA-256 Verified.'
                     )
                   }
-                  className="w-full rounded-xl bg-purple-600 py-2 font-bold text-white hover:bg-purple-500"
+                  className="w-full rounded-xl bg-[#2563EB] py-2 font-bold text-white hover:bg-[#1D4ED8]"
                 >
                   🚀 Kiểm Tra Chuẩn XML/JSON & Gửi Liên Thông MOET
                 </button>
