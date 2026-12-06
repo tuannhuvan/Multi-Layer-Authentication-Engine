@@ -36,12 +36,15 @@ import { AkademiRightDrawer } from './components/common/AkademiRightDrawer';
 import { AlertFeedbackBanner } from './components/common/StateFeedback';
 import { PageHeader } from './components/common/PageHeader';
 import { UserProfileView } from './components/common/UserProfileView';
+import { AiCopilotDrawer } from './components/common/AiCopilotDrawer';
 import { LoginPage } from './workspaces/auth/LoginPage';
 import { AuthPortalZone } from './workspaces/auth/AuthPortalZone';
 import { AdminWorkspace } from './workspaces/admin/AdminWorkspace';
 import { BoardWorkspace } from './workspaces/board/BoardWorkspace';
 import { TeacherWorkspace } from './workspaces/teacher/TeacherWorkspace';
 import { StudentWorkspace } from './workspaces/student/StudentWorkspace';
+import { AiTrainingCenterView } from './workspaces/ai/AiTrainingCenterView';
+import { AiTutorView } from './workspaces/ai/AiTutorView';
 
 const INITIAL_STUDENTS: StudentGradeRow[] = [
   {
@@ -262,6 +265,11 @@ export const App: React.FC = () => {
     if (sess.active_scope === 'TEACHER' && !sess.homeroom_class) {
       return MASTER_SITEMAP_28.filter(
         (s) => s.zone === 'TEACHER' && s.code !== 'SCR-TCH-05'
+      );
+    }
+    if (sess.active_scope === 'BOARD') {
+      return MASTER_SITEMAP_28.filter(
+        (s) => s.zone === 'BOARD' || s.code === 'SCR-ADM-07'
       );
     }
     return MASTER_SITEMAP_28.filter((s) => s.zone === sess.active_scope);
@@ -1100,7 +1108,27 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'ADMIN' && (
+                {activeScreen === 'SCR-ADM-07' && (
+                  <AiTrainingCenterView
+                    session={session}
+                    onRequireStepUpS3={(ctx, cb) => openStepUpModal('S3', ctx, cb)}
+                    onNotify={notifySuccess}
+                    onProblem={(status, title, detail, error_code) =>
+                      showProblemAlert({
+                        type: `https://authshield.edu.vn/errors/${error_code.toLowerCase()}`,
+                        title,
+                        status,
+                        detail,
+                        error_code,
+                        traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
+                      })
+                    }
+                  />
+                )}
+
+                {activeScreen === 'SCR-STU-07' && <AiTutorView session={session} />}
+
+                {currentScreenDef.zone === 'ADMIN' && activeScreen !== 'SCR-ADM-07' && (
                   <AdminWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1137,7 +1165,7 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'STUDENT' && (
+                {currentScreenDef.zone === 'STUDENT' && activeScreen !== 'SCR-STU-07' && (
                   <StudentWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1218,6 +1246,13 @@ export const App: React.FC = () => {
         actionContext={stepUpContext}
         onClose={() => setStepUpModalOpen(false)}
         onConfirmStepUp={handleConfirmStepUp}
+      />
+
+      {/* Contextual AI Copilot Drawer (Qwen3-8B Local) */}
+      <AiCopilotDrawer
+        session={session}
+        activeScreen={activeScreen}
+        onNotify={notifySuccess}
       />
     </div>
   );

@@ -22,6 +22,7 @@ export type ScreenCode =
   | 'SCR-ADM-04'
   | 'SCR-ADM-05'
   | 'SCR-ADM-06'
+  | 'SCR-ADM-07'
   | 'SCR-BRD-01'
   | 'SCR-BRD-02'
   | 'SCR-BRD-03'
@@ -39,7 +40,8 @@ export type ScreenCode =
   | 'SCR-STU-03'
   | 'SCR-STU-04'
   | 'SCR-STU-05'
-  | 'SCR-STU-06';
+  | 'SCR-STU-06'
+  | 'SCR-STU-07';
 
 export interface ScreenDefinition {
   code: ScreenCode;
@@ -167,6 +169,17 @@ export const MASTER_SITEMAP_28: ScreenDefinition[] = [
     tables: 'audit_logs, external_integrations',
     requiredAcr: 'S3',
     securityNote: 'SoD-03 Read-only WORM Chain Verifier; acr = S3 cấu hình ngoại vi',
+  },
+  {
+    code: 'SCR-ADM-07',
+    route: '/admin/ai-model-training',
+    title: 'Trung Tâm Đóng Gói Dataset Ẩn Danh PII & Huấn Luyện Qwen3-8B Local (QLoRA)',
+    shortTitle: 'Train AI Qwen3-8B & PII',
+    zone: 'ADMIN',
+    useCases: 'UC-23, UC-ADM-17..18, UC-BRD-16',
+    tables: 'ai_training_datasets, ai_local_models, ai_knowledge_chunks',
+    requiredAcr: 'S3',
+    securityNote: 'PII Scrubber NĐ 13/2023; Unsloth QLoRA Qwen3-8B; SoD-04 Maker ≠ Checker S3',
   },
 
   // PHÂN KHU 2: BAN LÃNH ĐẠO - BOARD (6 TRANG)
@@ -372,6 +385,17 @@ export const MASTER_SITEMAP_28: ScreenDefinition[] = [
     tables: 'tuition_invoices, tuition_payments',
     requiredAcr: 'S2',
     securityNote: 'Bắt buộc Step-Up ACR = S2 khi bấm Thanh toán; đối soát Webhook HMAC-SHA256',
+  },
+  {
+    code: 'SCR-STU-07',
+    route: '/student/ai-tutor',
+    title: 'Không Gian Gia Sư AI Cá Nhân Hóa 24/7 & Lộ Trình Ôn Tập (Qwen3-8B Local)',
+    shortTitle: 'Gia sư AI Qwen3-8B 24/7',
+    zone: 'STUDENT',
+    useCases: 'UC-26, UC-STU-14',
+    tables: 'ai_knowledge_chunks, ai_agent_interaction_logs, exam_grades',
+    requiredAcr: 'S1',
+    securityNote: 'AI Anti-IDOR Guardrail khóa cứng theo token.sub & lớp; RAG BAAI/bge-m3',
   },
 ];
 
