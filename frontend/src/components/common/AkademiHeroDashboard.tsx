@@ -1,72 +1,75 @@
 import React, { useState } from 'react';
+import {
+  BookOpen,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  GraduationCap,
+  MoreHorizontal,
+  Printer,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { ScreenCode } from '../../services/api';
+import { StatusPill } from './StatusPill';
 
 interface AkademiHeroDashboardProps {
-  isDark: boolean;
   onNavigateScreen: (code: ScreenCode) => void;
   onNotify: (title: string, detail: string) => void;
 }
 
 /**
- * Replicates the exact Akademi Creative Light / Creative Dark Dashboard from the uploaded screenshots:
- * 1. Top 4 KPI Strip: Students (932 - #4D44B5), Teachers (754 - #FB7D5B), Events (40 - #FCC43E), Foods/Modules (32k - #303972)
- * 2. Row 2: "School Performance" smooth dual bezier wave SVG chart (This Week 1.245 vs Last Week 1.356)
- *           + "School Overview" 12-month mixed Bar & Area SVG chart (Week | Month | Year | All)
- * 3. Row 3: "School Calendar" (with orange highlighted day 5 / 14) + "Teacher Details" table with Good/Bad pills & pagination
- * 4. Row 4: "Unpaid Student Intuition" table with orange class icon, ID, Fees, Rank, Print & More actions
+ * Bảng Điều Khiển Tổng Quan Toàn Trường (Edu-Clean Light System)
+ * - Nền trắng tinh khiết + xanh dương nhạt dịu mắt, font Be Vietnam Pro + JetBrains Mono
+ * - Không sử dụng khung màu lòe loẹt; dữ liệu 100% chuẩn học đường Việt Nam
  */
 export const AkademiHeroDashboard: React.FC<AkademiHeroDashboardProps> = ({
-  isDark,
   onNavigateScreen,
   onNotify,
 }) => {
-  const [overviewPeriod, setOverviewPeriod] = useState<'Week' | 'Month' | 'Year' | 'All'>('Week');
-  const [selectedDay, setSelectedDay] = useState<number>(5);
+  const [overviewPeriod, setOverviewPeriod] = useState<'Tuần' | 'Tháng' | 'Kỳ' | 'Năm'>('Tuần');
+  const [selectedDay, setSelectedDay] = useState<number>(15);
   const [teacherPage, setTeacherPage] = useState<number>(1);
 
-  const cardBg = isDark ? 'bg-[#21232B] border-white/10 text-white' : 'bg-white border-[#E6E8F8] text-[#303972]';
-  const mutedText = isDark ? 'text-[#9499B7]' : 'text-[#A098AE]';
-
   const teachers = [
-    { name: 'Hanu (TS. Nguyễn Văn Minh)', subject: 'Programming / Toán', qual: 'B.Tech / TS', fee: '$ 217.70', perf: 'Good', code: 'SCR-TCH-02' as ScreenCode },
-    { name: 'Hardy (ThS. Lê Thị Lan)', subject: 'Basic Algorithm', qual: 'B.E', fee: '$ 17.70', perf: 'Good', code: 'SCR-TCH-01' as ScreenCode },
-    { name: 'Harry (ThS. Phạm Thu Hương)', subject: 'English (Thỉnh giảng)', qual: 'B.Tech', fee: '$ 219.70', perf: 'Good', code: 'SCR-TCH-04' as ScreenCode },
-    { name: 'Harry John', subject: 'History', qual: 'B.Tech', fee: '$ 19.70', perf: 'Good', code: 'SCR-TCH-05' as ScreenCode },
-    { name: 'Jack Karma', subject: 'Programming', qual: 'B.Tech', fee: '$ 192.70', perf: 'Good', code: 'SCR-TCH-03' as ScreenCode },
-    { name: 'James', subject: 'History', qual: 'B.Com', fee: '$ 21.70', perf: 'Bad', code: 'SCR-BRD-02' as ScreenCode },
-    { name: 'James Brown', subject: 'History', qual: 'B.Com', fee: '$ 15.70', perf: 'Bad', code: 'SCR-BRD-02' as ScreenCode },
-    { name: 'Janny', subject: 'Basic Algorithm', qual: 'B.Tech', fee: '$ 21.70', perf: 'Good', code: 'SCR-TCH-06' as ScreenCode },
+    { name: 'TS. Nguyễn Văn Minh', subject: 'Toán · 12A1, 10A1', role: 'Phó HT kiêm GV', status: 'Đạt chuẩn', code: 'SCR-TCH-02' as ScreenCode },
+    { name: 'ThS. Lê Thị Lan', subject: 'Ngữ văn · 12A2', role: 'GV Chủ nhiệm', status: 'Đạt chuẩn', code: 'SCR-TCH-01' as ScreenCode },
+    { name: 'ThS. Phạm Thu Hương', subject: 'Tiếng Anh · 12A1', role: 'GV Thỉnh giảng', status: 'Đang dạy', code: 'SCR-TCH-04' as ScreenCode },
+    { name: 'ThS. Hoàng Văn Sơn', subject: 'Vật lý · 11A1', role: 'GV Chủ nhiệm', status: 'Đạt chuẩn', code: 'SCR-TCH-05' as ScreenCode },
+    { name: 'CN. Vũ Minh Tuấn', subject: 'Tin học · 10A1, 10A2', role: 'GV Bộ môn', status: 'Chờ khóa S3', code: 'SCR-BRD-02' as ScreenCode },
+    { name: 'ThS. Đặng Thu Hà', subject: 'Hóa học · 12A1', role: 'GV Bộ môn', status: 'Đạt chuẩn', code: 'SCR-TCH-03' as ScreenCode },
   ];
 
   const unpaidStudents = [
     {
-      name: 'Jordan Nico (Nguyễn Hải An)',
-      id: 'ID 123456789 (HS001)',
-      cls: 'VII B (12A1)',
-      fees: '$ 52,036',
-      rank: 'First (GIỎI)',
-      avatarBg: 'bg-[#303972]',
+      name: 'Nguyễn Hải An',
+      id: 'HS001',
+      cls: 'Lớp 12A1',
+      fees: '1.500.000 VNĐ',
+      rank: 'Giỏi (8.6)',
+      status: 'Chưa thanh toán',
     },
     {
-      name: 'Karen Hope (Trần Minh Châu)',
-      id: 'ID 1234567812 (HS002)',
-      cls: 'VII A (12A1)',
-      fees: '$ 53,036',
-      rank: 'First (KHÁ)',
-      avatarBg: 'bg-[#FB7D5B]',
+      name: 'Trần Minh Châu',
+      id: 'HS002',
+      cls: 'Lớp 12A1',
+      fees: '1.500.000 VNĐ',
+      rank: 'Khá (6.7)',
+      status: 'Đã hoàn thành',
     },
     {
-      name: 'Nadila Adja (Lê Quốc Bảo)',
-      id: 'ID 1234567813 (HS003)',
-      cls: 'VII A (12A1)',
-      fees: '$ 54,036',
-      rank: 'First (GIỎI)',
-      avatarBg: 'bg-[#4D44B5]',
+      name: 'Lê Quốc Bảo',
+      id: 'HS003',
+      cls: 'Lớp 12A1',
+      fees: '750.000 VNĐ',
+      rank: 'Giỏi (8.0)',
+      status: 'Miễn giảm 50%',
     },
   ];
 
-  const barHeights = [68, 80, 65, 95, 45, 95, 75, 70, 90, 32, 70, 62];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const barHeights = [68, 80, 65, 92, 55, 95, 75, 70, 88, 60, 74, 82];
+  const months = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
 
   const calendarDays = [
     [30, 1, 2, 3, 4, 5, 6],
@@ -74,162 +77,143 @@ export const AkademiHeroDashboard: React.FC<AkademiHeroDashboardProps> = ({
     [14, 15, 16, 17, 18, 19, 20],
     [21, 22, 23, 24, 25, 26, 27],
     [28, 29, 30, 31, 1, 2, 3],
-    [4, 5, 6, 7, 8, 9, 10],
   ];
 
   return (
     <div className="space-y-6">
-      {/* 1. TOP 4 KPI STRIP (Students 932, Teachers 754, Events 40, Foods 32k) */}
-      <div className={`grid grid-cols-2 gap-4 rounded-[20px] border p-5 shadow-sm xl:grid-cols-4 ${cardBg}`}>
+      {/* 1. TOP 4 KPI STRIP */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
-            label: 'Students',
-            value: '932',
-            sub: 'SCR-STU-01 · Anti-IDOR',
-            color: 'bg-[#4D44B5]',
-            target: 'SCR-STU-01' as ScreenCode,
-            icon: '🎓',
+            label: 'Học sinh toàn trường',
+            value: '1.240',
+            sub: 'Chuyên cần hôm nay: 98.4%',
+            target: 'SCR-BRD-02' as ScreenCode,
+            icon: <GraduationCap className="h-5 w-5 text-[#2563EB]" />,
           },
           {
-            label: 'Teachers',
-            value: '754',
-            sub: 'SCR-TCH-02 · Sổ điểm S3',
-            color: 'bg-[#FB7D5B]',
+            label: 'Đội ngũ Giáo viên',
+            value: '84',
+            sub: 'Biên chế & Thỉnh giảng',
             target: 'SCR-TCH-02' as ScreenCode,
-            icon: '👨‍🏫',
+            icon: <Users className="h-5 w-5 text-[#0284C7]" />,
           },
           {
-            label: 'Events',
-            value: '40',
-            sub: 'SCR-BRD-04 · Phúc khảo 24h',
-            color: 'bg-[#FCC43E]',
+            label: 'Yêu cầu Phúc khảo',
+            value: '12',
+            sub: 'Maker-Checker · 24h Window',
             target: 'SCR-BRD-04' as ScreenCode,
-            icon: '📅',
+            icon: <ClipboardCheck className="h-5 w-5 text-[#0D9488]" />,
           },
           {
-            label: 'Foods & WORM',
-            value: '32k',
-            sub: 'SCR-ADM-06 · HMAC Chain',
-            color: 'bg-[#303972]',
+            label: 'Nhật ký Kiểm toán WORM',
+            value: '32.450',
+            sub: 'Chuỗi băm HMAC hợp lệ 100%',
             target: 'SCR-ADM-06' as ScreenCode,
-            icon: '🛡️',
+            icon: <ShieldCheck className="h-5 w-5 text-[#2563EB]" />,
           },
         ].map((item, idx) => (
           <button
+            type="button"
             key={idx}
             onClick={() => onNavigateScreen(item.target)}
-            className="flex items-center gap-4 rounded-2xl p-2 text-left transition hover:scale-[1.01]"
+            className="edu-card flex items-center gap-4 p-4 text-left transition hover:border-[#93C5FD] hover:shadow-card-hover"
           >
-            <div
-              className={`keep-white-text flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl text-white shadow-md ${item.color}`}
-            >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#DCE7F5] bg-[#EFF6FF]">
               {item.icon}
             </div>
-            <div>
-              <div className={`text-xs font-medium ${mutedText}`}>{item.label}</div>
-              <div className="text-2xl font-extrabold tracking-tight">{item.value}</div>
-              <div className="text-[10px] font-semibold text-[#4D44B5]">{item.sub}</div>
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-slate-500">{item.label}</div>
+              <div className="mt-0.5 font-mono text-2xl font-bold tracking-tight text-slate-900">
+                {item.value}
+              </div>
+              <div className="mt-0.5 truncate text-[11px] font-medium text-[#0284C7]">
+                {item.sub}
+              </div>
             </div>
           </button>
         ))}
       </div>
 
-      {/* 2. CHARTS ROW: School Performance (Dual Wave) + School Overview (Bars + Area) */}
+      {/* 2. CHARTS ROW */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Left Chart: School Performance */}
-        <div className={`rounded-[20px] border p-6 shadow-sm ${cardBg}`}>
+        {/* Left Chart: Academic Progress */}
+        <div className="edu-card p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold">School Performance</h3>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Hiệu suất Giảng dạy & Chuyên cần
+              </h3>
+              <p className="text-xs text-slate-500">So sánh tỷ lệ hoàn thành tiết học theo tuần</p>
+            </div>
             <div className="flex items-center gap-5 text-xs">
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full border-2 border-[#4D44B5]" />
-                  <span className={mutedText}>This Week</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+                  <span className="text-slate-500">Tuần này</span>
                 </div>
-                <div className="mt-0.5 font-mono text-sm font-extrabold">1.245</div>
+                <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">98.4%</div>
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full border-2 border-[#FB7D5B]" />
-                  <span className={mutedText}>Last Week</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" />
+                  <span className="text-slate-500">Tuần trước</span>
                 </div>
-                <div className="mt-0.5 font-mono text-sm font-extrabold">1.356</div>
+                <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">96.8%</div>
               </div>
             </div>
           </div>
 
-          {/* Smooth Bezier Dual Wave SVG */}
           <div className="mt-5">
             <svg viewBox="0 0 520 190" className="h-48 w-full overflow-visible">
               <defs>
-                <linearGradient id="purpleWaveGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4D44B5" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#4D44B5" stopOpacity="0.0" />
+                <linearGradient id="eduBlueGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2563EB" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
                 </linearGradient>
-                <linearGradient id="orangeWaveGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#FB7D5B" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#FB7D5B" stopOpacity="0.0" />
+                <linearGradient id="eduSkyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
-              {/* Horizontal Grid Lines */}
               {[30, 65, 100, 135, 165].map((y, i) => (
                 <g key={i}>
-                  <line
-                    x1="40"
-                    y1={y}
-                    x2="505"
-                    y2={y}
-                    stroke={isDark ? 'rgba(255,255,255,0.06)' : '#F0F1FA'}
-                    strokeWidth="1"
-                  />
-                  <text
-                    x="5"
-                    y={y + 4}
-                    fill={isDark ? '#9499B7' : '#A098AE'}
-                    fontSize="10"
-                    fontFamily="Poppins"
-                  >
-                    {['560k', '480k', '400k', '320k', '240k'][i]}
+                  <line x1="40" y1={y} x2="505" y2={y} stroke="#E2E8F0" strokeWidth="1" />
+                  <text x="5" y={y + 4} fill="#64748B" fontSize="10">
+                    {['100%', '95%', '90%', '85%', '80%'][i]}
                   </text>
                 </g>
               ))}
 
-              {/* Orange Wave (Last Week) */}
+              {/* Sky Wave (Last Week) */}
               <path
-                d="M 45 45 C 85 45, 105 150, 145 150 C 185 150, 205 70, 245 70 C 285 70, 305 155, 345 155 C 385 155, 405 35, 445 35 C 475 35, 485 140, 505 155 L 505 170 L 45 170 Z"
-                fill="url(#orangeWaveGrad)"
+                d="M 45 55 C 85 55, 105 130, 145 130 C 185 130, 205 70, 245 70 C 285 70, 305 140, 345 140 C 385 140, 405 50, 445 50 C 475 50, 485 110, 505 115 L 505 170 L 45 170 Z"
+                fill="url(#eduSkyGrad)"
               />
               <path
-                d="M 45 45 C 85 45, 105 150, 145 150 C 185 150, 205 70, 245 70 C 285 70, 305 155, 345 155 C 385 155, 405 35, 445 35 C 475 35, 485 140, 505 155"
+                d="M 45 55 C 85 55, 105 130, 145 130 C 185 130, 205 70, 245 70 C 285 70, 305 140, 345 140 C 385 140, 405 50, 445 50 C 475 50, 485 110, 505 115"
                 fill="none"
-                stroke="#FB7D5B"
-                strokeWidth="3"
+                stroke="#38BDF8"
+                strokeWidth="2.5"
                 strokeLinecap="round"
               />
 
-              {/* Purple Wave (This Week) */}
+              {/* Cobalt Blue Wave (This Week) */}
               <path
-                d="M 45 160 C 85 150, 105 75, 145 75 C 185 75, 205 110, 245 110 C 285 110, 305 75, 345 75 C 385 75, 405 155, 445 155 C 475 155, 485 75, 505 75 L 505 170 L 45 170 Z"
-                fill="url(#purpleWaveGrad)"
+                d="M 45 140 C 85 130, 105 65, 145 65 C 185 65, 205 95, 245 95 C 285 95, 305 60, 345 60 C 385 60, 405 120, 445 120 C 475 120, 485 50, 505 50 L 505 170 L 45 170 Z"
+                fill="url(#eduBlueGrad)"
               />
               <path
-                d="M 45 160 C 85 150, 105 75, 145 75 C 185 75, 205 110, 245 110 C 285 110, 305 75, 345 75 C 385 75, 405 155, 445 155 C 475 155, 485 75, 505 75"
+                d="M 45 140 C 85 130, 105 65, 145 65 C 185 65, 205 95, 245 95 C 285 95, 305 60, 345 60 C 385 60, 405 120, 445 120 C 475 120, 485 50, 505 50"
                 fill="none"
-                stroke="#4D44B5"
-                strokeWidth="3"
+                stroke="#2563EB"
+                strokeWidth="2.5"
                 strokeLinecap="round"
               />
 
-              {/* X-Axis Labels */}
-              {['Week 01', 'Week 02', 'Week 03', 'Week 04', 'Week 05', 'Week 06'].map((w, i) => (
-                <text
-                  key={w}
-                  x={55 + i * 84}
-                  y="186"
-                  fill={isDark ? '#9499B7' : '#A098AE'}
-                  fontSize="10"
-                >
+              {['Tuần 1', 'Tuần 2', 'Tuần 3', 'Tuần 4', 'Tuần 5', 'Tuần 6'].map((w, i) => (
+                <text key={w} x={55 + i * 84} y="186" fill="#64748B" fontSize="10">
                   {w}
                 </text>
               ))}
@@ -237,23 +221,25 @@ export const AkademiHeroDashboard: React.FC<AkademiHeroDashboardProps> = ({
           </div>
         </div>
 
-        {/* Right Chart: School Overview */}
-        <div className={`rounded-[20px] border p-6 shadow-sm ${cardBg}`}>
+        {/* Right Chart: Overview */}
+        <div className="edu-card p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold">School Overview</h3>
-            <div
-              className={`flex rounded-xl p-1 text-xs ${
-                isDark ? 'bg-[#16171B]' : 'bg-[#F3F4FF]'
-              }`}
-            >
-              {(['Week', 'Month', 'Year', 'All'] as const).map((p) => (
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Tổng quan Tiến độ Khóa sổ & Thu học phí
+              </h3>
+              <p className="text-xs text-slate-500">Thống kê 12 tháng năm học 2026–2027</p>
+            </div>
+            <div className="flex rounded-lg border border-[#DCE7F5] bg-[#F4F8FD] p-0.5 text-xs">
+              {(['Tuần', 'Tháng', 'Kỳ', 'Năm'] as const).map((p) => (
                 <button
+                  type="button"
                   key={p}
                   onClick={() => setOverviewPeriod(p)}
-                  className={`rounded-lg px-3 py-1 font-semibold transition ${
+                  className={`rounded-md px-2.5 py-1 font-semibold transition ${
                     overviewPeriod === p
-                      ? 'keep-white-text bg-[#4D44B5] text-white shadow-sm'
-                      : mutedText
+                      ? 'bg-[#2563EB] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {p}
@@ -262,74 +248,43 @@ export const AkademiHeroDashboard: React.FC<AkademiHeroDashboardProps> = ({
             </div>
           </div>
 
-          {/* 12-Month Mixed Bar & Green Area Overlay SVG */}
           <div className="mt-5">
             <svg viewBox="0 0 520 190" className="h-48 w-full overflow-visible">
               <defs>
-                <linearGradient id="greenAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4CBC9A" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#4CBC9A" stopOpacity="0.02" />
+                <linearGradient id="eduTealGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0D9488" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#0D9488" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
 
               {[25, 60, 95, 130, 165].map((y, i) => (
                 <g key={i}>
-                  <line
-                    x1="32"
-                    y1={y}
-                    x2="505"
-                    y2={y}
-                    stroke={isDark ? 'rgba(255,255,255,0.06)' : '#F0F1FA'}
-                    strokeWidth="1"
-                  />
-                  <text x="4" y={y + 4} fill={isDark ? '#9499B7' : '#A098AE'} fontSize="10">
+                  <line x1="32" y1={y} x2="505" y2={y} stroke="#E2E8F0" strokeWidth="1" />
+                  <text x="4" y={y + 4} fill="#64748B" fontSize="10">
                     {['100', '75', '50', '25', '0'][i]}
                   </text>
                 </g>
               ))}
 
-              {/* Green Area Polygon */}
               <path
                 d="M 52 105 L 90 65 L 128 115 L 166 55 L 204 100 L 242 85 L 280 120 L 318 110 L 356 60 L 394 125 L 432 85 L 470 110 L 470 165 L 52 165 Z"
-                fill="url(#greenAreaGrad)"
+                fill="url(#eduTealGrad)"
               />
               <path
                 d="M 52 105 L 90 65 L 128 115 L 166 55 L 204 100 L 242 85 L 280 120 L 318 110 L 356 60 L 394 125 L 432 85 L 470 110"
                 fill="none"
-                stroke="#4CBC9A"
+                stroke="#0D9488"
                 strokeWidth="2"
               />
 
-              {/* Dashed Red Line */}
-              <path
-                d="M 52 135 L 90 115 L 128 130 L 166 105 L 204 125 L 242 115 L 280 135 L 318 120 L 356 105 L 394 140 L 432 115 L 470 130"
-                fill="none"
-                stroke="#FB7D5B"
-                strokeWidth="1.5"
-                strokeDasharray="4 4"
-              />
-
-              {/* Vertical Purple Bars */}
               {barHeights.map((h, i) => {
                 const x = 49 + i * 38;
                 const barH = (h / 100) * 140;
                 const y = 165 - barH;
                 return (
                   <g key={i}>
-                    <rect
-                      x={x}
-                      y={y}
-                      width="6"
-                      height={barH}
-                      rx="3"
-                      fill="#4D44B5"
-                    />
-                    <text
-                      x={x - 6}
-                      y="184"
-                      fill={isDark ? '#9499B7' : '#A098AE'}
-                      fontSize="10"
-                    >
+                    <rect x={x} y={y} width="7" height={barH} rx="3.5" fill="#2563EB" />
+                    <text x={x - 3} y="184" fill="#64748B" fontSize="10">
                       {months[i]}
                     </text>
                   </g>
@@ -337,64 +292,65 @@ export const AkademiHeroDashboard: React.FC<AkademiHeroDashboardProps> = ({
               })}
             </svg>
 
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-5 text-[11px]">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-5 text-[11px] text-slate-600">
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#4D44B5]" />
-                <span>Number of Projects (Sổ điểm S3)</span>
+                <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+                <span>Sổ điểm đã khóa S3 (%)</span>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#4CBC9A]" />
-                <span>Revenue (Học phí VNPAY)</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#FB7D5B]" />
-                <span>Active Appeals (Maker-Checker)</span>
+                <span className="h-2.5 w-2.5 rounded-full bg-[#0D9488]" />
+                <span>Tỷ lệ hoàn thành học phí (%)</span>
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 3. CALENDAR + TEACHER DETAILS ROW */}
+      {/* 3. CALENDAR + TEACHER DETAILS */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* School Calendar (4 cols) */}
-        <div className={`rounded-[20px] border p-6 shadow-sm xl:col-span-4 ${cardBg}`}>
-          <h3 className="text-base font-bold">School Calendar</h3>
-          <div className="mt-4 flex items-center justify-between text-xs font-semibold">
+        <div className="edu-card p-5 sm:p-6 xl:col-span-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-900">Lịch Học vụ & Khóa sổ</h3>
+            <Calendar className="h-4 w-4 text-[#2563EB]" />
+          </div>
+          <div className="mt-4 flex items-center justify-between text-xs font-semibold text-slate-700">
             <button
+              type="button"
               onClick={() => onNotify('Lịch học vụ', 'Đã chuyển sang tháng trước.')}
-              className="rounded-lg p-1.5 hover:bg-[#4D44B5]/10"
+              className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-50"
             >
-              ‹
+              <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            <span>May 2026 (Khóa sổ S3)</span>
+            <span>Tháng 12 · 2026</span>
             <button
+              type="button"
               onClick={() => onNotify('Lịch học vụ', 'Đã chuyển sang tháng kế tiếp.')}
-              className="rounded-lg p-1.5 hover:bg-[#4D44B5]/10"
+              className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-50"
             >
-              ›
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-              <div key={d} className={`py-1 font-semibold ${mutedText}`}>
+          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs">
+            {['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map((d) => (
+              <div key={d} className="py-1 text-[11px] font-semibold text-slate-400">
                 {d}
               </div>
             ))}
             {calendarDays.flat().map((day, idx) => {
               const isHighlighted = day === selectedDay && idx < 25;
-              const isMutedMonth = (idx === 0 && day === 30) || idx >= 32;
+              const isMutedMonth = (idx === 0 && day === 30) || idx >= 31;
               return (
                 <button
+                  type="button"
                   key={idx}
                   onClick={() => setSelectedDay(day)}
-                  className={`flex h-9 w-9 mx-auto items-center justify-center rounded-full text-xs font-semibold transition ${
+                  className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg font-mono text-xs font-medium transition ${
                     isHighlighted
-                      ? 'keep-white-text bg-[#FB7D5B] text-white shadow-md shadow-[#FB7D5B]/40'
+                      ? 'bg-[#2563EB] font-semibold text-white shadow-sm'
                       : isMutedMonth
-                      ? 'text-slate-400/50'
-                      : 'hover:bg-[#4D44B5]/10'
+                        ? 'text-slate-300'
+                        : 'text-slate-700 hover:bg-[#EFF6FF] hover:text-[#2563EB]'
                   }`}
                 >
                   {day}
@@ -404,50 +360,51 @@ export const AkademiHeroDashboard: React.FC<AkademiHeroDashboardProps> = ({
           </div>
         </div>
 
-        {/* Teacher Details Table (8 cols) */}
-        <div className={`rounded-[20px] border p-6 shadow-sm xl:col-span-8 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold">Teacher Details (Phân công & Data Scope)</h3>
+        {/* Teacher Table */}
+        <div className="edu-card p-5 sm:p-6 xl:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Đội ngũ Giảng dạy & Phạm vi Phân công
+              </h3>
+              <p className="text-xs text-slate-500">Nhấp vào dòng để chuyển tới màn hình nghiệp vụ tương ứng</p>
+            </div>
             <button
-              onClick={() => onNavigateScreen('SCR-ADM-03')}
-              className="text-xs font-bold text-[#4D44B5] hover:underline"
+              type="button"
+              onClick={() => onNavigateScreen('SCR-BRD-02')}
+              className="text-xs font-semibold text-[#2563EB] hover:underline"
             >
-              Quản lý Role (SCR-ADM-03) →
+              Xem hồ sơ nhân sự →
             </button>
           </div>
 
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className={`border-b ${isDark ? 'border-white/10' : 'border-[#E6E8F8]'} ${mutedText}`}>
-                  <th className="pb-3">Name ▴</th>
-                  <th className="pb-3">Subject ⇅</th>
-                  <th className="pb-3">Qualification ⇅</th>
-                  <th className="pb-3">Fees ⇅</th>
-                  <th className="pb-3 text-right">Performance ⇅</th>
+                <tr className="border-b border-slate-200 text-slate-500">
+                  <th className="pb-2.5 font-semibold">Họ và tên</th>
+                  <th className="pb-2.5 font-semibold">Môn & Lớp phân công</th>
+                  <th className="pb-2.5 font-semibold">Chức danh</th>
+                  <th className="pb-2.5 text-right font-semibold">Tiến độ nhập điểm</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y ${isDark ? 'divide-white/5' : 'divide-[#F0F1FA]'}`}>
+              <tbody className="divide-y divide-slate-100">
                 {teachers.map((t, i) => (
                   <tr
                     key={i}
                     onClick={() => onNavigateScreen(t.code)}
-                    className="cursor-pointer transition hover:bg-[#4D44B5]/5"
+                    className="cursor-pointer transition hover:bg-[#F8FBFF]"
                   >
-                    <td className="py-2.5 font-semibold">{t.name}</td>
-                    <td className={`py-2.5 ${mutedText}`}>{t.subject}</td>
-                    <td className={`py-2.5 ${mutedText}`}>{t.qual}</td>
-                    <td className="py-2.5 font-mono font-semibold">{t.fee}</td>
-                    <td className="py-2.5 text-right">
-                      <span
-                        className={`inline-block rounded-full px-3 py-0.5 text-[11px] font-bold ${
-                          t.perf === 'Good'
-                            ? 'bg-[#4CBC9A]/15 text-[#4CBC9A]'
-                            : 'bg-[#FF4550]/15 text-[#FF4550]'
-                        }`}
+                    <td className="py-3 font-semibold text-slate-900">{t.name}</td>
+                    <td className="py-3 text-slate-600">{t.subject}</td>
+                    <td className="py-3 text-slate-500">{t.role}</td>
+                    <td className="py-3 text-right">
+                      <StatusPill
+                        tone={t.status === 'Đạt chuẩn' ? 'success' : t.status === 'Chờ khóa S3' ? 'warning' : 'primary'}
+                        dot
                       >
-                        {t.perf}
-                      </span>
+                        {t.status}
+                      </StatusPill>
                     </td>
                   </tr>
                 ))}
@@ -455,115 +412,103 @@ export const AkademiHeroDashboard: React.FC<AkademiHeroDashboardProps> = ({
             </table>
           </div>
 
-          <div className="mt-4 flex items-center justify-between text-xs">
-            <span className={mutedText}>Showing 1 to 8 of 16 entries</span>
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setTeacherPage(1)}
-                className="px-2 py-1 text-slate-400 hover:text-[#4D44B5]"
-              >
-                ‹
-              </button>
-              {[1, 2].map((p) => (
+          <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
+            <span>Hiển thị 6 trong số 84 giáo viên</span>
+            <div className="flex items-center gap-1">
+              {[1, 2, 3].map((p) => (
                 <button
+                  type="button"
                   key={p}
                   onClick={() => setTeacherPage(p)}
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg font-bold ${
+                  className={`flex h-7 w-7 items-center justify-center rounded-lg font-mono font-semibold transition ${
                     teacherPage === p
-                      ? 'keep-white-text bg-[#4D44B5] text-white shadow-sm'
-                      : 'text-slate-400 hover:bg-[#4D44B5]/10'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   {p}
                 </button>
               ))}
-              <button
-                onClick={() => setTeacherPage(2)}
-                className="px-2 py-1 text-slate-400 hover:text-[#4D44B5]"
-              >
-                ›
-              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 4. UNPAID STUDENT INTUITION TABLE */}
-      <div className={`rounded-[20px] border p-6 shadow-sm ${cardBg}`}>
+      {/* 4. TUITION & FEE TABLE */}
+      <div className="edu-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold">
-            Unpaid Student Intuition (Công nợ Học phí & Chốt chặn Anti-IDOR)
-          </h3>
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="h-4 w-4 text-[#2563EB]" />
+            <h3 className="text-sm font-semibold text-slate-900">
+              Theo dõi Học phí & Kết quả Học tập Học kỳ I
+            </h3>
+          </div>
           <button
-            onClick={() => onNavigateScreen('SCR-STU-06')}
-            className="keep-white-text rounded-full bg-[#4D44B5] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#3f379c]"
+            type="button"
+            onClick={() => onNavigateScreen('SCR-BRD-06')}
+            className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] transition hover:bg-[#DBEAFE]"
           >
-            Cổng Thanh Toán VNPAY / MoMo (SCR-STU-06)
+            Báo cáo Tài chính Học đường
           </button>
         </div>
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr
-                className={`rounded-xl ${
-                  isDark ? 'bg-[#16171B]' : 'bg-[#F3F4FF]'
-                } ${mutedText}`}
-              >
-                <th className="rounded-l-xl px-4 py-3">Name ▴</th>
-                <th className="px-4 py-3">ID ⇅</th>
-                <th className="px-4 py-3">Class ⇅</th>
-                <th className="px-4 py-3">Fees ⇅</th>
-                <th className="px-4 py-3">Rank ⇅</th>
-                <th className="rounded-r-xl px-4 py-3 text-right">Action ⇅</th>
+              <tr className="bg-[#F4F8FD] text-slate-600 border-y border-[#DCE7F5]">
+                <th className="px-4 py-3 font-semibold">Học sinh</th>
+                <th className="px-4 py-3 font-semibold">Mã HS</th>
+                <th className="px-4 py-3 font-semibold">Lớp</th>
+                <th className="px-4 py-3 font-semibold">Mức học phí</th>
+                <th className="px-4 py-3 font-semibold">Xếp loại</th>
+                <th className="px-4 py-3 font-semibold">Trạng thái</th>
+                <th className="px-4 py-3 text-right font-semibold">Thao tác</th>
               </tr>
             </thead>
-            <tbody className={`divide-y ${isDark ? 'divide-white/5' : 'divide-[#F0F1FA]'}`}>
+            <tbody className="divide-y divide-slate-100">
               {unpaidStudents.map((stu, idx) => (
-                <tr key={idx} className="transition hover:bg-[#4D44B5]/5">
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`keep-white-text flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white ${stu.avatarBg}`}
-                      >
-                        {stu.name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <span className="font-bold">{stu.name}</span>
-                    </div>
+                <tr key={idx} className="hover:bg-[#F8FBFF]">
+                  <td className="px-4 py-3 font-semibold text-slate-900">{stu.name}</td>
+                  <td className="px-4 py-3 font-mono font-semibold text-[#2563EB]">{stu.id}</td>
+                  <td className="px-4 py-3 text-slate-600">{stu.cls}</td>
+                  <td className="px-4 py-3 font-mono font-semibold text-slate-900">{stu.fees}</td>
+                  <td className="px-4 py-3 text-slate-600">{stu.rank}</td>
+                  <td className="px-4 py-3">
+                    <StatusPill
+                      tone={
+                        stu.status === 'Đã hoàn thành'
+                          ? 'success'
+                          : stu.status === 'Miễn giảm 50%'
+                            ? 'primary'
+                            : 'warning'
+                      }
+                      dot
+                    >
+                      {stu.status}
+                    </StatusPill>
                   </td>
-                  <td className="px-4 py-3.5 font-mono font-bold text-[#4D44B5]">{stu.id}</td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="keep-white-text flex h-8 w-8 items-center justify-center rounded-full bg-[#FB7D5B] text-xs text-white shadow-sm">
-                        👤
-                      </span>
-                      <div>
-                        <div className={`text-[10px] ${mutedText}`}>Class</div>
-                        <div className="font-bold">{stu.cls}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 font-mono text-sm font-extrabold">{stu.fees}</td>
-                  <td className={`px-4 py-3.5 font-medium ${mutedText}`}>{stu.rank}</td>
-                  <td className="px-4 py-3.5 text-right">
-                    <div className="inline-flex items-center gap-2">
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1">
                       <button
+                        type="button"
                         onClick={() =>
                           onNotify(
-                            'UC-STU-13 · In Biên lai điện tử',
-                            `Đã kết xuất PDF biên lai cho ${stu.name}.`
+                            'Kết xuất Biên lai điện tử',
+                            `Đã tạo bản in PDF phiếu thu cho học sinh ${stu.name}.`
                           )
                         }
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-[#4D44B5]/10 hover:text-[#4D44B5]"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-[#EFF6FF] hover:text-[#2563EB]"
                         title="In biên lai"
                       >
-                        🖨️
+                        <Printer className="h-4 w-4" />
                       </button>
                       <button
-                        onClick={() => onNavigateScreen('SCR-STU-06')}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-[#4D44B5]/10 hover:text-[#4D44B5]"
+                        type="button"
+                        onClick={() => onNavigateScreen('SCR-BRD-06')}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                        title="Chi tiết"
                       >
-                        •••
+                        <MoreHorizontal className="h-4 w-4" />
                       </button>
                     </div>
                   </td>
