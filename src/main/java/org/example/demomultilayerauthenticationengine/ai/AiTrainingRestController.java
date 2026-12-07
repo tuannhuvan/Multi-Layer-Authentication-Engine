@@ -3,6 +3,7 @@ package org.example.demomultilayerauthenticationengine.ai;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -45,18 +46,41 @@ public class AiTrainingRestController {
     }
 
     @PostMapping("/exams")
-    public AiTrainingService.ExamKnowledgeItem addExam(@RequestBody Map<String, String> body) {
+    @SuppressWarnings("unchecked")
+    public AiTrainingService.ExamKnowledgeItem addExam(@RequestBody Map<String, Object> body) {
+        List<String> opts = body.get("options") instanceof List<?> list
+            ? list.stream().map(String::valueOf).toList()
+            : List.of();
         return aiService.addExamKnowledgeItem(
-            body.getOrDefault("subject", "Toán 12"),
-            body.getOrDefault("topic", "Chuyên đề mới"),
-            body.getOrDefault("difficulty", "Vận dụng"),
-            body.getOrDefault("problem_statement", ""),
-            body.getOrDefault("solving_hints", ""),
-            body.getOrDefault("solving_method", ""),
-            body.getOrDefault("detailed_solution", ""),
-            body.getOrDefault("final_answer", ""),
-            body.getOrDefault("actor", "admin_root")
+            String.valueOf(body.getOrDefault("subject", "Toán 12")),
+            String.valueOf(body.getOrDefault("topic", "Chuyên đề mới")),
+            String.valueOf(body.getOrDefault("difficulty", "Vận dụng")),
+            String.valueOf(body.getOrDefault("question_type", "ESSAY")),
+            opts,
+            String.valueOf(body.getOrDefault("problem_statement", "")),
+            String.valueOf(body.getOrDefault("solving_hints", "")),
+            String.valueOf(body.getOrDefault("solving_method", "")),
+            String.valueOf(body.getOrDefault("detailed_solution", "")),
+            String.valueOf(body.getOrDefault("final_answer", "")),
+            String.valueOf(body.getOrDefault("common_mistake", "")),
+            String.valueOf(body.getOrDefault("actor", "admin_root"))
         );
+    }
+
+    @PostMapping("/tutor/interact")
+    public Map<String, Object> tutorInteract(@RequestBody Map<String, String> body) {
+        return aiService.interactWithStudentTutor(
+            body.getOrDefault("prompt", ""),
+            body.getOrDefault("active_exam_id", ""),
+            body.getOrDefault("action", ""),
+            body.getOrDefault("username", "hs_nguyen_an_12a1"),
+            body.getOrDefault("student_code", "HS001")
+        );
+    }
+
+    @GetMapping("/tutor/profile")
+    public Map<String, Object> tutorStudentProfile(@RequestParam(defaultValue = "HS001") String studentCode) {
+        return aiService.getStudentWeaknessProfile(studentCode);
     }
 
     @PostMapping("/exams/{examId}/evaluate")

@@ -1,6 +1,10 @@
 package org.example.demomultilayerauthenticationengine.ai;
 
+import jakarta.annotation.PostConstruct;
+import org.example.demomultilayerauthenticationengine.ai.entity.*;
+import org.example.demomultilayerauthenticationengine.ai.repository.*;
 import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedReader;
@@ -102,11 +106,14 @@ public class AiTrainingService {
         public String subject;
         public String topic;
         public String difficulty;
+        public String questionType; // "ESSAY" | "MULTIPLE_CHOICE"
+        public List<String> options; // A, B, C, D when MULTIPLE_CHOICE
         public String problemStatement;
         public String solvingHints;
         public String solvingMethod;
         public String detailedSolution;
         public String finalAnswer;
+        public String commonMistake;
         public boolean piiScrubbed;
         public int understandingScore;
         public int methodScore;
@@ -117,19 +124,23 @@ public class AiTrainingService {
         public boolean includedInTraining;
 
         public ExamKnowledgeItem(String id, String subject, String topic, String difficulty,
+                                 String questionType, List<String> options,
                                  String problemStatement, String solvingHints, String solvingMethod,
-                                 String detailedSolution, String finalAnswer, boolean piiScrubbed,
-                                 int understandingScore, int methodScore, int answerAccuracyScore,
-                                 String aiDiagnosis, boolean includedInTraining) {
+                                 String detailedSolution, String finalAnswer, String commonMistake,
+                                 boolean piiScrubbed, int understandingScore, int methodScore,
+                                 int answerAccuracyScore, String aiDiagnosis, boolean includedInTraining) {
             this.id = id;
             this.subject = subject;
             this.topic = topic;
             this.difficulty = difficulty;
+            this.questionType = questionType == null || questionType.isBlank() ? "ESSAY" : questionType;
+            this.options = options == null ? List.of() : options;
             this.problemStatement = problemStatement;
             this.solvingHints = solvingHints;
             this.solvingMethod = solvingMethod;
             this.detailedSolution = detailedSolution;
             this.finalAnswer = finalAnswer;
+            this.commonMistake = commonMistake == null ? "" : commonMistake;
             this.piiScrubbed = piiScrubbed;
             this.understandingScore = understandingScore;
             this.methodScore = methodScore;
@@ -141,18 +152,181 @@ public class AiTrainingService {
         }
     }
 
+    public record StudentAttemptRecord(
+        String id,
+        String studentCode,
+        String examId,
+        String subject,
+        String topic,
+        String questionType,
+        String problemStatement,
+        String studentAnswer,
+        String correctAnswer,
+        boolean correct,
+        String aiSuggestion,
+        String timestamp
+    ) {}
+
     private final List<TrainingDataset> datasets = new CopyOnWriteArrayList<>();
     private final List<LocalModelVersion> models = new CopyOnWriteArrayList<>();
     private final List<RlhfSample> rlhfSamples = new CopyOnWriteArrayList<>();
     private final List<ExamKnowledgeItem> examItems = new CopyOnWriteArrayList<>();
+    // Theo dõi lịch sử đúng/sai theo từng học sinh -> chuyên đề: int[]{correct, wrong}
+    private final Map<String, Map<String, int[]>> studentTopicStats = new java.util.concurrent.ConcurrentHashMap<>();
+    // Lịch sử chi tiết từng lần làm bài theo từng học sinh (cá nhân hóa theo studentCode)
+    private final Map<String, List<StudentAttemptRecord>> studentAttemptHistory = new java.util.concurrent.ConcurrentHashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final Path localStateFile = Path.of("runtime-config", "ai-local-state.json");
 
+    private final AiTrainingDatasetRepository datasetRepo;
+    private final AiLocalModelRepository modelRepo;
+    private final AiExamKnowledgeRepository examRepo;
+    private final AiRlhfFeedbackRepository rlhfRepo;
+    private final AiStudentAttemptRepository attemptRepo;
+
+    /** Standalone constructor for pure unit tests without Spring Data JPA context */
     public AiTrainingService(Qwen3ConfigProperties config, AuthShieldMockerEngine engine) {
+        this(config, engine, null, null, null, null, null);
+    }
+
+    @Autowired
+    public AiTrainingService(Qwen3ConfigProperties config,
+                             AuthShieldMockerEngine engine,
+                             AiTrainingDatasetRepository datasetRepo,
+                             AiLocalModelRepository modelRepo,
+                             AiExamKnowledgeRepository examRepo,
+                             AiRlhfFeedbackRepository rlhfRepo,
+                             AiStudentAttemptRepository attemptRepo) {
         this.config = config;
         this.engine = engine;
+        this.datasetRepo = datasetRepo;
+        this.modelRepo = modelRepo;
+        this.examRepo = examRepo;
+        this.rlhfRepo = rlhfRepo;
+        this.attemptRepo = attemptRepo;
         seedInitialAiRegistry();
-        loadOrPersistLocalState();
+        if (!isDbEnabled()) {
+            loadOrPersistLocalState();
+        }
+    }
+
+    public boolean isDbEnabled() {
+        return datasetRepo != null && modelRepo != null && examRepo != null && rlhfRepo != null && attemptRepo != null;
+    }
+
+    @PostConstruct
+    public void syncWithMysqlDatabase() {
+        if (!isDbEnabled()) return;
+
+        // 1. Datasets
+        if (datasetRepo.count() == 0) {
+            for (TrainingDataset ds : datasets) {
+                datasetRepo.save(new AiTrainingDatasetEntity(
+                    ds.datasetId(), ds.sourceType(), ds.sampleCount(), ds.piiScrubbedVerified(),
+                    ds.sampleBefore(), ds.sampleAfter(), ds.datasetSha256(), ds.createdBy(), ds.createdAt()
+                ));
+            }
+        } else {
+            datasets.clear();
+            for (AiTrainingDatasetEntity e : datasetRepo.findAllByOrderByCreatedAtDesc()) {
+                datasets.add(new TrainingDataset(
+                    e.getDatasetId(), e.getSourceType(), e.getSampleCount(), e.isPiiScrubbedVerified(),
+                    e.getSampleBefore(), e.getSampleAfter(), e.getDatasetSha256(), e.getCreatedBy(), e.getCreatedAt()
+                ));
+            }
+        }
+
+        // 2. Local Models
+        if (modelRepo.count() == 0) {
+            for (LocalModelVersion m : models) {
+                modelRepo.save(toModelEntity(m));
+            }
+        } else {
+            models.clear();
+            for (AiLocalModelEntity e : modelRepo.findAllByOrderByCreatedAtDesc()) {
+                models.add(new LocalModelVersion(
+                    e.getModelId(), e.getVersionName(), e.getBaseModel(), e.getTargetAgentType(),
+                    e.getStatus(), e.getEvalLoss(), e.getAccuracyPct(), e.getLoraConfig(),
+                    e.getWeightsSha256(), e.getTrainedByMakerId(), e.getTrainedByMakerUsername(),
+                    e.getApprovedByCheckerId(), e.getCheckerS3Sig(), e.getCreatedAt()
+                ));
+            }
+        }
+
+        // 3. Exam Knowledge Items
+        if (examRepo.count() == 0) {
+            for (ExamKnowledgeItem ex : examItems) {
+                examRepo.save(toExamEntity(ex));
+            }
+        } else {
+            examItems.clear();
+            for (AiExamKnowledgeEntity e : examRepo.findAllByOrderByIdAsc()) {
+                examItems.add(fromExamEntity(e));
+            }
+        }
+
+        // 4. RLHF Samples
+        if (rlhfRepo.count() > 0) {
+            rlhfSamples.clear();
+            for (AiRlhfFeedbackEntity e : rlhfRepo.findAllByOrderByCreatedAtDesc()) {
+                rlhfSamples.add(new RlhfSample(
+                    e.getId(), e.getActorUsername(), e.getRoleScope(),
+                    e.getPromptMasked(), e.getCorrectedResponse(), e.isUseful(), e.getCreatedAt()
+                ));
+            }
+        }
+
+        // 5. Student Attempt History & Weakness Stats
+        for (AiStudentAttemptEntity e : attemptRepo.findAll()) {
+            studentTopicStats.computeIfAbsent(e.getStudentCode(), k -> new java.util.concurrent.ConcurrentHashMap<>())
+                .compute(e.getTopic(), (t, cur) -> {
+                    int[] arr = cur == null ? new int[]{0, 0} : new int[]{cur[0], cur[1]};
+                    if (e.isCorrect()) arr[0]++; else arr[1]++;
+                    return arr;
+                });
+            studentAttemptHistory.computeIfAbsent(e.getStudentCode(), k -> new CopyOnWriteArrayList<>())
+                .add(new StudentAttemptRecord(
+                    e.getId(), e.getStudentCode(), e.getExamId(), e.getSubject(), e.getTopic(),
+                    e.getQuestionType(), e.getProblemStatement(), e.getStudentAnswer(),
+                    e.getCorrectAnswer(), e.isCorrect(), e.getAiSuggestion(), e.getCreatedAt()
+                ));
+        }
+    }
+
+    private AiLocalModelEntity toModelEntity(LocalModelVersion m) {
+        return new AiLocalModelEntity(
+            m.modelId, m.versionName, m.baseModel, m.targetAgentType, m.status,
+            m.evalLoss, m.accuracyPct, m.loraConfig, m.weightsSha256,
+            m.trainedByMakerId, m.trainedByMakerUsername, m.approvedByCheckerId,
+            m.checkerS3Sig, m.createdAt
+        );
+    }
+
+    private AiExamKnowledgeEntity toExamEntity(ExamKnowledgeItem ex) {
+        String optsJson = "[]";
+        try { optsJson = objectMapper.writeValueAsString(ex.options); } catch (Exception ignored) {}
+        return new AiExamKnowledgeEntity(
+            ex.id, ex.subject, ex.topic, ex.difficulty, ex.questionType, optsJson,
+            ex.problemStatement, ex.solvingHints, ex.solvingMethod, ex.detailedSolution,
+            ex.finalAnswer, ex.commonMistake, ex.piiScrubbed, ex.understandingScore,
+            ex.methodScore, ex.answerAccuracyScore, ex.overallMastery, ex.masteryLevel,
+            ex.aiDiagnosis, ex.includedInTraining
+        );
+    }
+
+    private ExamKnowledgeItem fromExamEntity(AiExamKnowledgeEntity e) {
+        List<String> opts = new ArrayList<>();
+        try {
+            JsonNode arr = objectMapper.readTree(e.getOptionsJson() == null ? "[]" : e.getOptionsJson());
+            if (arr.isArray()) arr.forEach(n -> opts.add(n.asString()));
+        } catch (Exception ignored) {}
+        return new ExamKnowledgeItem(
+            e.getId(), e.getSubject(), e.getTopic(), e.getDifficulty(), e.getQuestionType(), opts,
+            e.getProblemStatement(), e.getSolvingHints(), e.getSolvingMethod(), e.getDetailedSolution(),
+            e.getFinalAnswer(), e.getCommonMistake(), e.isPiiScrubbed(),
+            e.getUnderstandingScore(), e.getMethodScore(), e.getAnswerAccuracyScore(),
+            e.getAiDiagnosis(), e.isIncludedInTraining()
+        );
     }
 
     /**
@@ -186,6 +360,42 @@ public class AiTrainingService {
                     models.clear();
                     models.addAll(loaded);
                 }
+                if (root.has("studentTopicStats") && root.get("studentTopicStats").isObject()) {
+                    root.get("studentTopicStats").properties().forEach(entry -> {
+                        Map<String, int[]> topicMap = new java.util.concurrent.ConcurrentHashMap<>();
+                        entry.getValue().properties().forEach(tEntry -> {
+                            JsonNode arr = tEntry.getValue();
+                            if (arr.isArray() && arr.size() >= 2) {
+                                topicMap.put(tEntry.getKey(), new int[]{arr.get(0).asInt(), arr.get(1).asInt()});
+                            }
+                        });
+                        studentTopicStats.put(entry.getKey(), topicMap);
+                    });
+                }
+                if (root.has("studentAttemptHistory") && root.get("studentAttemptHistory").isObject()) {
+                    root.get("studentAttemptHistory").properties().forEach(entry -> {
+                        List<StudentAttemptRecord> list = new CopyOnWriteArrayList<>();
+                        if (entry.getValue().isArray()) {
+                            for (JsonNode n : entry.getValue()) {
+                                list.add(new StudentAttemptRecord(
+                                    n.path("id").asString(),
+                                    n.path("studentCode").asString(),
+                                    n.path("examId").asString(),
+                                    n.path("subject").asString(),
+                                    n.path("topic").asString(),
+                                    n.path("questionType").asString(),
+                                    n.path("problemStatement").asString(),
+                                    n.path("studentAnswer").asString(),
+                                    n.path("correctAnswer").asString(),
+                                    n.path("correct").asBoolean(),
+                                    n.path("aiSuggestion").asString(),
+                                    n.path("timestamp").asString()
+                                ));
+                            }
+                        }
+                        studentAttemptHistory.put(entry.getKey(), list);
+                    });
+                }
             } else {
                 persistLocalState();
             }
@@ -206,6 +416,8 @@ public class AiTrainingService {
             snapshot.put("models", models);
             snapshot.put("rlhfSamples", rlhfSamples);
             snapshot.put("examItems", examItems);
+            snapshot.put("studentTopicStats", studentTopicStats);
+            snapshot.put("studentAttemptHistory", studentAttemptHistory);
             Files.writeString(localStateFile, objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(snapshot), StandardCharsets.UTF_8);
         } catch (Exception ignored) {
             // Keep running smoothly even in read-only test sandboxes
@@ -314,11 +526,14 @@ public class AiTrainingService {
             "Toán 12",
             "Tích phân từng phần",
             "Vận dụng",
+            "ESSAY",
+            List.of(),
             "Tính tích phân I = ∫(0→1) x·e^x dx.",
             "Gợi ý 1: Nhận dạng tích của đa thức x và hàm mũ e^x. Gợi ý 2: Áp dụng quy tắc 'Nhất log - Nhì đa - Tam lượng - Tứ mũ' để chọn u = x, dv = e^x dx.",
             "Bước 1: Đặt u = x => du = dx; dv = e^x dx => v = e^x. Bước 2: Dùng công thức ∫u dv = u·v - ∫v du. Bước 3: Thay cận từ 0 đến 1.",
             "Ta có u = x => du = dx; dv = e^x dx => v = e^x.\nSuy ra I = [x·e^x](0→1) - ∫(0→1) e^x dx = (1·e^1 - 0) - (e^1 - e^0) = e - e + 1 = 1.",
-            "I = 1",
+            "1",
+            "Nhiều bạn quên đổi dấu khi trừ cận dưới e^0 = 1 (hay tính nhầm thành e - e - 1 = -1 hoặc quên trừ ∫v du nên ra e).",
             true,
             96, 95, 92,
             "Qwen3-8B nắm vững quy tắc đặt u, dv và tính cận chính xác 94% trên tập kiểm thử.",
@@ -329,15 +544,23 @@ public class AiTrainingService {
             "EX-MATH-02",
             "Toán 12",
             "Hình học không gian Oxyz",
-            "Vận dụng cao",
-            "Cho mặt phẳng (P): 2x - y + 2z - 6 = 0 và điểm A(1; 2; -1). Tìm khoảng cách d(A, (P)) và hình chiếu vuông góc H của A lên (P).",
-            "Gợi ý 1: Dùng công thức khoảng cách từ điểm đến mặt phẳng d = |Ax0 + By0 + Cz0 + D| / √(A²+B²+C²). Gợi ý 2: Viết phương trình đường thẳng qua A có VTCP bằng VTPT của (P) rồi tìm giao điểm.",
-            "Bước 1: Tính d(A,(P)) với n_P = (2,-1,2). Bước 2: Lập đường thẳng d: x=1+2t, y=2-t, z=-1+2t. Bước 3: Thế vào (P) giải t để suy ra tọa độ H.",
-            "1) d(A,(P)) = |2(1) - 2 + 2(-1) - 6| / √(4+1+4) = |-8| / 3 = 8/3.\n2) Thế (1+2t; 2-t; -1+2t) vào (P): 2(1+2t) - (2-t) + 2(-1+2t) - 6 = 0 => 9t - 8 = 0 => t = 8/9.\nVậy H(25/9; 10/9; 7/9).",
-            "d = 8/3; H(25/9; 10/9; 7/9)",
+            "Vận dụng",
+            "MULTIPLE_CHOICE",
+            List.of(
+                "A. d = 8/3",
+                "B. d = 4/3",
+                "C. d = 8/9",
+                "D. d = 2"
+            ),
+            "Cho mặt phẳng (P): 2x - y + 2z - 6 = 0 và điểm A(1; 2; -1). Khoảng cách từ điểm A đến mặt phẳng (P) bằng bao nhiêu?",
+            "Gợi ý 1: Dùng công thức khoảng cách d(A,(P)) = |Ax0 + By0 + Cz0 + D| / √(A² + B² + C²). Gợi ý 2: Chú ý dấu của tọa độ z = -1 và hệ số B = -1 nhé!",
+            "Bước 1: Thay A(1; 2; -1) vào vế trái của (P): 2(1) - 1(2) + 2(-1) - 6 = -8. Bước 2: Tính độ dài VTPT √(2² + (-1)² + 2²) = 3. Bước 3: Lấy trị tuyệt đối chia cho 3.",
+            "Ta có d(A,(P)) = |2·1 - 2 + 2·(-1) - 6| / √(2² + (-1)² + 2²) = |-8| / √9 = 8/3.\nChọn đáp án A.",
+            "A",
+            "Lỗi hay gặp là quên lấy trị tuyệt đối ở tử số hoặc quên lấy căn bậc hai ở mẫu (nhầm thành 8/9) hoặc thay sai dấu tọa độ z = -1.",
             true,
             88, 84, 76,
-            "Qwen3-8B hiểu đúng phương pháp tìm H, đôi khi rút gọn nhầm phân số ở bước thế t — nên tăng thêm mẫu hình học Oxyz vào QLoRA.",
+            "Qwen3-8B hiểu đúng phương pháp khoảng cách Oxyz, cần thêm mẫu bài tìm hình chiếu H để đạt > 90%.",
             true
         ));
 
@@ -346,14 +569,41 @@ public class AiTrainingService {
             "Vật Lý 12",
             "Dao động điều hòa",
             "Vận dụng",
-            "Một con lắc lò xo dao động điều hòa với phương trình x = 6cos(4πt - π/3) cm. Tìm quãng đường vật đi được trong 0,25s đầu tiên.",
-            "Gợi ý 1: Tính chu kỳ T = 2π/ω. Gợi ý 2: Xác định vị trí ban đầu tại t=0 trên đường tròn lượng giác và góc quét Δφ = ω·Δt.",
-            "Bước 1: T = 2π/(4π) = 0,5s => Δt = 0,25s = T/2. Bước 2: Trong mọi khoảng thời gian T/2, quãng đường vật đi luôn bằng 2A.",
-            "Ta có ω = 4π rad/s => T = 0,5 s.\nVì Δt = 0,25 s = T/2 nên bất kể pha ban đầu φ = -π/3, quãng đường vật đi được luôn là S = 2A = 2 × 6 = 12 cm.",
-            "S = 12 cm",
+            "MULTIPLE_CHOICE",
+            List.of(
+                "A. S = 6 cm",
+                "B. S = 12 cm",
+                "C. S = 18 cm",
+                "D. S = 24 cm"
+            ),
+            "Một con lắc lò xo dao động điều hòa với phương trình x = 6cos(4πt - π/3) cm. Quãng đường vật đi được trong 0,25s đầu tiên là bao nhiêu?",
+            "Gợi ý 1: Tính nhanh chu kỳ T = 2π/ω từ ω = 4π. Gợi ý 2: So sánh Δt = 0,25s với chu kỳ T xem chiếm bao nhiêu phần của T nhé!",
+            "Bước 1: T = 2π/(4π) = 0,5s => Δt = 0,25s = T/2. Bước 2: Trong mọi khoảng thời gian đúng bằng nửa chu kỳ T/2, quãng đường vật đi luôn bằng 2A.",
+            "Ta có ω = 4π rad/s => T = 0,5 s.\nVì Δt = 0,25 s = T/2 nên bất kể pha ban đầu φ = -π/3, quãng đường vật đi được luôn là S = 2A = 2 × 6 = 12 cm.\nChọn đáp án B.",
+            "B",
+            "Lỗi hay gặp là nhầm quãng đường trong T/2 bằng A (6 cm) thay vì 2A (12 cm), hoặc nhầm sang 4A (24 cm — đó là quãng đường trong cả 1 chu kỳ T).",
             true,
             72, 68, 64,
             "Qwen3-8B hay tính vòng vo qua pha ban đầu thay vì nhận ra ngay Δt = T/2 => S = 2A. Đã đánh dấu ưu tiên cao cho gói Train QLoRA!",
+            true
+        ));
+
+        examItems.add(new ExamKnowledgeItem(
+            "EX-MATH-03",
+            "Toán 12",
+            "Hình học không gian Oxyz (Tự luận)",
+            "Vận dụng cao",
+            "ESSAY",
+            List.of(),
+            "Cho điểm M(2; -1; 3) và mặt phẳng (Q): x + 2y - 2z + 4 = 0. Hãy tính khoảng cách d(M, (Q)) (ghi kết quả dạng số hoặc phân số tối giản).",
+            "Gợi ý 1: Thay trực tiếp tọa độ M(2; -1; 3) vào tử số |1·x + 2·y - 2·z + 4|. Gợi ý 2: Mẫu số là √(1² + 2² + (-2)²) = √9 = 3.",
+            "Bước 1: Tử số = |2 + 2(-1) - 2(3) + 4| = |-2| = 2. Bước 2: Mẫu số = √(1 + 4 + 4) = 3. Bước 3: Kết luận d = 2/3.",
+            "d(M, (Q)) = |2 + 2(-1) - 2(3) + 4| / √(1² + 2² + (-2)²) = |2 - 2 - 6 + 4| / 3 = |-2| / 3 = 2/3.",
+            "2/3",
+            "Bạn chú ý kiểm tra lại dấu của 2·(-1) = -2 và -2·3 = -6, nhớ lấy trị tuyệt đối |-2| = 2 ở tử số nhé!",
+            true,
+            91, 89, 88,
+            "Qwen3-8B giải tốt dạng tự luận khoảng cách Oxyz (89%).",
             true
         ));
     }
@@ -389,7 +639,14 @@ public class AiTrainingService {
             Instant.now().toString()
         );
         datasets.add(0, ds);
-        persistLocalState();
+        if (isDbEnabled()) {
+            datasetRepo.save(new AiTrainingDatasetEntity(
+                ds.datasetId(), ds.sourceType(), ds.sampleCount(), ds.piiScrubbedVerified(),
+                ds.sampleBefore(), ds.sampleAfter(), ds.datasetSha256(), ds.createdBy(), ds.createdAt()
+            ));
+        } else {
+            persistLocalState();
+        }
         engine.appendWormLog(actorUsername, "ADMIN", "S2", "PH7_AI", "UC-ADM-17", "PACKAGE_PII_SCRUBBED_DATASET", "ai_training_datasets", id);
         return ds;
     }
@@ -416,7 +673,11 @@ public class AiTrainingService {
             Instant.now().toString()
         );
         models.add(0, version);
-        persistLocalState();
+        if (isDbEnabled()) {
+            modelRepo.save(toModelEntity(version));
+        } else {
+            persistLocalState();
+        }
         engine.appendWormLog(makerUserId, "ADMIN", "S2", "PH7_AI", "UC-ADM-17", "TRAIN_LOCAL_QLORA_QWEN3_8B", "ai_local_models", id);
         return version;
     }
@@ -451,12 +712,17 @@ public class AiTrainingService {
         for (LocalModelVersion m : models) {
             if ("ACTIVE_PRODUCTION".equals(m.status)) {
                 m.status = "ARCHIVED_ROLLBACK";
+                if (isDbEnabled()) modelRepo.save(toModelEntity(m));
             }
         }
         target.status = "ACTIVE_PRODUCTION";
         target.approvedByCheckerId = checkerUserId;
         target.checkerS3Sig = "SIG-SOD04-S3-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
-        persistLocalState();
+        if (isDbEnabled()) {
+            modelRepo.save(toModelEntity(target));
+        } else {
+            persistLocalState();
+        }
         engine.appendWormLog(checkerUserId, "BOARD", "S3", "PH7_AI", "UC-BRD-16", "ACTIVATE_QWEN3_8B_PRODUCTION", "ai_local_models", modelId);
         return Map.of("ok", true, "status", 200, "model_id", modelId, "checker_s3_sig", target.checkerS3Sig);
     }
@@ -553,7 +819,14 @@ public class AiTrainingService {
             Instant.now().toString()
         );
         rlhfSamples.add(0, sample);
-        persistLocalState();
+        if (isDbEnabled()) {
+            rlhfRepo.save(new AiRlhfFeedbackEntity(
+                sample.id(), sample.actorUsername(), sample.roleScope(),
+                sample.promptMasked(), sample.correctedResponse(), sample.useful(), sample.createdAt()
+            ));
+        } else {
+            persistLocalState();
+        }
         engine.appendWormLog(username, scope, "S2", "PH7_AI", "UC-25", "SAVE_RLHF_TRAINING_SAMPLE", "ai_agent_interaction_logs", sample.id());
         return sample;
     }
@@ -571,17 +844,19 @@ public class AiTrainingService {
     }
 
     public ExamKnowledgeItem addExamKnowledgeItem(String subject, String topic, String difficulty,
+                                                  String questionType, List<String> options,
                                                   String problemStatement, String solvingHints,
                                                   String solvingMethod, String detailedSolution,
-                                                  String finalAnswer, String actorUsername) {
+                                                  String finalAnswer, String commonMistake,
+                                                  String actorUsername) {
         String id = "EX-" + (100 + examItems.size() + 1);
         String cleanProblem = scrubPii(problemStatement);
         String cleanHints = scrubPii(solvingHints);
         String cleanMethod = scrubPii(solvingMethod);
         String cleanSolution = scrubPii(detailedSolution);
         String cleanAnswer = scrubPii(finalAnswer);
+        String cleanMistake = scrubPii(commonMistake);
 
-        // Đánh giá mức độ hiểu ban đầu dựa trên độ đầy đủ cấu trúc đề + gợi ý + lời giải + đáp án
         int uScore = cleanProblem.length() > 25 ? 88 : 74;
         int mScore = (!cleanHints.isBlank() && !cleanMethod.isBlank()) ? 86 : 68;
         int aScore = (!cleanSolution.isBlank() && !cleanAnswer.isBlank()) ? 84 : 62;
@@ -590,14 +865,184 @@ public class AiTrainingService {
             : "Cần bổ sung thêm lời giải từng bước hoặc ví dụ tương tự để nâng độ chính xác đáp án của Qwen3-8B lên >= 90%.";
 
         ExamKnowledgeItem item = new ExamKnowledgeItem(
-            id, subject, topic, difficulty,
-            cleanProblem, cleanHints, cleanMethod, cleanSolution, cleanAnswer,
+            id, subject, topic, difficulty, questionType, options,
+            cleanProblem, cleanHints, cleanMethod, cleanSolution, cleanAnswer, cleanMistake,
             true, uScore, mScore, aScore, diagnosis, true
         );
         examItems.add(0, item);
-        persistLocalState();
+        if (isDbEnabled()) {
+            examRepo.save(toExamEntity(item));
+        } else {
+            persistLocalState();
+        }
         engine.appendWormLog(actorUsername, "ADMIN", "S2", "PH7_AI", "UC-ADM-17", "ADD_EXAM_KNOWLEDGE_ITEM", "ai_training_datasets", id);
         return item;
+    }
+
+    /**
+     * Gia sư AI thông minh giao tiếp tự nhiên như một người bạn học cùng:
+     * - Lấy đề trực tiếp từ Ngân hàng đề Hiệu Trưởng/Admin đã train (SCR-ADM-07)
+     * - Hỗ trợ Trắc nghiệm (A/B/C/D) và Tự luận giải viết
+     * - Gợi ý từng bước khi học sinh nhắn "gợi ý"
+     * - Chấm đáp án: Đúng -> chúc mừng nhiệt tình; Sai -> động viên & chỉ rõ lỗi sai cụ thể!
+     */
+    public Map<String, Object> interactWithStudentTutor(String prompt, String activeExamId, String action,
+                                                        String username, String studentCode) {
+        String raw = prompt == null ? "" : prompt.trim();
+        String lower = raw.toLowerCase(Locale.ROOT);
+
+        // 1. AI Anti-IDOR Guardrail
+        if (lower.contains("hs002") || lower.contains("hs003") || lower.contains("hs004") || lower.contains("trần minh châu")) {
+            engine.appendWormLog(username, "STUDENT", "S1", "PH7_AI", "AI_ANTI_IDOR_BLOCK", "TUTOR_IDOR_BLOCKED", "ai_agent_interaction_logs", username);
+            return Map.of(
+                "ok", false,
+                "blocked", true,
+                "reply", "Ui, mình không thể xem hay chia sẻ điểm số của bạn học sinh khác được đâu nhé! Theo chốt chặn AI Anti-IDOR, mình chỉ đồng hành cùng dữ liệu học tập của riêng bạn (" + (studentCode != null ? studentCode : "HS001") + ") thôi."
+            );
+        }
+
+        ExamKnowledgeItem currentExam = examItems.stream()
+            .filter(e -> e.id.equals(activeExamId))
+            .findFirst()
+            .orElse(null);
+
+        // 2. Yêu cầu gợi ý cho đề đang làm
+        if ("HINT".equalsIgnoreCase(action) || (currentExam != null && (lower.contains("gợi ý") || lower.contains("goi y") || lower.contains("hint") || lower.contains("khó quá") || lower.contains("bí rồi")))) {
+            if (currentExam == null) {
+                currentExam = examItems.isEmpty() ? null : examItems.get(0);
+            }
+            if (currentExam != null) {
+                Map<String, Object> res = new LinkedHashMap<>();
+                res.put("ok", true);
+                res.put("blocked", false);
+                res.put("intent", "HINT");
+                res.put("exam", currentExam);
+                res.put("reply", "Đừng lo, để mình gợi ý nhẹ cho bạn từng bước nhé (chưa lộ đáp án đâu 😉):\n\n💡 " + currentExam.solvingHints + "\n\nBạn thử nháp lại rồi gửi đáp án cho mình xem thử nào!");
+                res.put("rag_citation", "Nguồn: Ngân hàng đề đã train (" + currentExam.id + " · " + currentExam.subject + ")");
+                return res;
+            }
+        }
+
+        // 3. Yêu cầu xem cách giải / lời giải chi tiết
+        if ("SOLUTION".equalsIgnoreCase(action) || (currentExam != null && (lower.contains("lời giải") || lower.contains("loi giai") || lower.contains("cách giải") || lower.contains("cach giai") || lower.contains("giải giúp")))) {
+            if (currentExam != null) {
+                Map<String, Object> res = new LinkedHashMap<>();
+                res.put("ok", true);
+                res.put("blocked", false);
+                res.put("intent", "SOLUTION");
+                res.put("exam", currentExam);
+                res.put("reply", "Ok bạn ơi, cùng xem từng bước giải chuẩn của bài này nhé:\n\n📘 **Phương pháp:** " + currentExam.solvingMethod + "\n\n✍️ **Lời giải chi tiết:**\n" + currentExam.detailedSolution + "\n\n✅ **Đáp án chuẩn:** " + currentExam.finalAnswer + "\n\nHiểu rồi thì nhắn \"bài tiếp\" để mình lấy thêm 1 đề khác từ kho của thầy cô luyện tiếp nha!");
+                res.put("rag_citation", "Nguồn: Lời giải chuẩn đã kiểm duyệt (" + currentExam.id + ")");
+                return res;
+            }
+        }
+
+        // 4. Học sinh muốn lấy đề bài mới / chọn chủ đề cụ thể
+        boolean wantsExercise = "NEXT_EXAM".equalsIgnoreCase(action)
+            || lower.contains("bài tập") || lower.contains("bai tap") || lower.contains("cho đề")
+            || lower.contains("luyện") || lower.contains("luyen") || lower.contains("bài tiếp")
+            || lower.contains("đề khác") || lower.contains("trắc nghiệm") || lower.contains("tự luận")
+            || lower.contains("tích phân") || lower.contains("tich phan")
+            || lower.contains("oxyz") || lower.contains("hình học")
+            || lower.contains("dao động") || lower.contains("vật lý");
+
+        if (wantsExercise || currentExam == null) {
+            ExamKnowledgeItem picked = pickBestMatchingExam(lower, activeExamId);
+            if (picked != null) {
+                String intro = "MULTIPLE_CHOICE".equals(picked.questionType)
+                    ? "Tuyệt luôn! Mình vừa rút ngay 1 câu **Trắc nghiệm** trong kho đề Hiệu Trưởng đã train cho bạn đây. Bạn chọn đáp án A, B, C hoặc D ở ngay bên dưới nhé, nếu bí cứ nhắn **\"gợi ý\"** nha!"
+                    : "Ok luôn bạn ơi! Mình gửi bạn 1 bài **Tự luận giải viết** chuẩn từ kho đề đã train nè. Bạn cứ giải rồi nhắn đáp án hoặc bài làm cho mình chấm, cần hỗ trợ thì nhắn **\"gợi ý\"** bất cứ lúc nào nhé!";
+                Map<String, Object> res = new LinkedHashMap<>();
+                res.put("ok", true);
+                res.put("blocked", false);
+                res.put("intent", "ASSIGN_EXAM");
+                res.put("exam", picked);
+                res.put("reply", intro);
+                res.put("rag_citation", "Kho đề Qwen3-8B (" + picked.id + " · Mức hiểu AI: " + picked.overallMastery + "%)");
+                return res;
+            }
+        }
+
+        // 5. Học sinh đang gửi đáp án / bài làm cho đề hiện tại (Trắc nghiệm hoặc Tự luận)
+        if (currentExam != null) {
+            boolean isCorrect = checkStudentAnswer(raw, currentExam);
+            String resolvedStudent = (studentCode != null && !studentCode.isBlank()) ? studentCode : "HS001";
+            String aiNote = isCorrect
+                ? "Bạn đã làm đúng chuyên đề " + currentExam.topic + "! Tiếp tục thử sức câu vận dụng cao hơn nhé."
+                : (currentExam.commonMistake != null && !currentExam.commonMistake.isBlank()
+                    ? currentExam.commonMistake
+                    : currentExam.solvingHints);
+            recordStudentTopicAttempt(resolvedStudent, currentExam, raw, isCorrect, aiNote);
+            Map<String, Object> res = new LinkedHashMap<>();
+            res.put("ok", true);
+            res.put("blocked", false);
+            res.put("intent", isCorrect ? "CORRECT_ANSWER" : "WRONG_ANSWER");
+            res.put("is_correct", isCorrect);
+            res.put("exam", currentExam);
+            res.put("student_profile", getStudentWeaknessProfile(resolvedStudent));
+            if (isCorrect) {
+                res.put("reply", "🎉 Chúc mừng bạn! Chuẩn không cần chỉnh luôn! Đáp án **" + currentExam.finalAnswer + "** hoàn toàn chính xác!\n\n👏 Bạn nắm bài **" + currentExam.topic + "** rất chắc rồi đó. Nhắn **\"bài tiếp\"** hoặc bấm nút **Đổi bài khác** để mình thử sức thêm 1 câu mới nhé!");
+            } else {
+                String mistakeNote = (currentExam.commonMistake != null && !currentExam.commonMistake.isBlank())
+                    ? currentExam.commonMistake
+                    : "Bạn kiểm tra lại dấu và các bước thay số ở phép tính cuối nhé.";
+                res.put("reply", "Hơi tiếc một chút bạn ơi, đáp án bạn gửi (**" + raw + "**) chưa khớp với kết quả chuẩn rồi 😅\n\n🔍 **Lỗi sai thường gặp cần kiểm tra lại:** " + mistakeNote + "\n\n💡 **Gợi ý nhỏ:** " + currentExam.solvingHints + "\n\nBạn thử tính lại rồi gửi đáp án mới, hoặc nhắn **\"lời giải\"** để xem chi tiết từng bước nha!");
+            }
+            res.put("rag_citation", "Chấm tự động đối chiếu Ground Truth (" + currentExam.id + ")");
+            return res;
+        }
+
+        return chatWithQwen3Local(raw, "STUDENT", username, studentCode);
+    }
+
+    private ExamKnowledgeItem pickBestMatchingExam(String lowerPrompt, String excludeId) {
+        if (examItems.isEmpty()) return null;
+        for (ExamKnowledgeItem item : examItems) {
+            String hay = (item.subject + " " + item.topic + " " + item.problemStatement).toLowerCase(Locale.ROOT);
+            if (lowerPrompt.contains("tích phân") || lowerPrompt.contains("tich phan")) {
+                if (hay.contains("tích phân")) return item;
+            }
+            if (lowerPrompt.contains("oxyz") || lowerPrompt.contains("hình học")) {
+                if (lowerPrompt.contains("tự luận") && "ESSAY".equals(item.questionType) && hay.contains("oxyz")) return item;
+                if (lowerPrompt.contains("trắc nghiệm") && "MULTIPLE_CHOICE".equals(item.questionType) && hay.contains("oxyz")) return item;
+                if (hay.contains("oxyz") && !item.id.equals(excludeId)) return item;
+            }
+            if (lowerPrompt.contains("dao động") || lowerPrompt.contains("vật lý")) {
+                if (hay.contains("dao động") || hay.contains("vật lý")) return item;
+            }
+        }
+        if (lowerPrompt.contains("trắc nghiệm")) {
+            return examItems.stream().filter(i -> "MULTIPLE_CHOICE".equals(i.questionType) && !i.id.equals(excludeId)).findFirst()
+                .orElseGet(() -> examItems.stream().filter(i -> "MULTIPLE_CHOICE".equals(i.questionType)).findFirst().orElse(examItems.get(0)));
+        }
+        if (lowerPrompt.contains("tự luận")) {
+            return examItems.stream().filter(i -> "ESSAY".equals(i.questionType) && !i.id.equals(excludeId)).findFirst()
+                .orElseGet(() -> examItems.stream().filter(i -> "ESSAY".equals(i.questionType)).findFirst().orElse(examItems.get(0)));
+        }
+        return examItems.stream().filter(i -> !i.id.equals(excludeId)).findFirst().orElse(examItems.get(0));
+    }
+
+    private boolean checkStudentAnswer(String studentRaw, ExamKnowledgeItem exam) {
+        String normStudent = studentRaw.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+        String normAnswer = exam.finalAnswer.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+        if ("MULTIPLE_CHOICE".equals(exam.questionType)) {
+            if (normStudent.equals(normAnswer) || normStudent.startsWith(normAnswer + ".") || normStudent.startsWith("đápán" + normAnswer)) {
+                return true;
+            }
+            for (String opt : exam.options) {
+                if (opt.toLowerCase(Locale.ROOT).startsWith(normAnswer + ".")) {
+                    String optVal = opt.substring(2).toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+                    if (normStudent.contains(optVal)) return true;
+                }
+            }
+            return false;
+        }
+        // ESSAY answer normalization (e.g. "I = 1", "kết quả là 1", "d = 2/3", "2/3")
+        if (normStudent.equals(normAnswer)) return true;
+        if (normStudent.endsWith("=" + normAnswer) || normStudent.contains("=" + normAnswer)) return true;
+        if (normAnswer.length() >= 2 && normStudent.contains(normAnswer)) return true;
+        // Single digit exact boundary check (e.g. "1" matches "I = 1" or "1", not "10")
+        return Pattern.compile("(^|[^0-9])" + Pattern.quote(normAnswer) + "([^0-9]|$)").matcher(normStudent).find();
     }
 
     public ExamKnowledgeItem reEvaluateExamUnderstanding(String examId) {
@@ -609,11 +1054,134 @@ public class AiTrainingService {
                 item.overallMastery = Math.round((item.understandingScore + item.methodScore + item.answerAccuracyScore) / 3.0f);
                 item.masteryLevel = item.overallMastery >= 90 ? "THANH_THAO" : (item.overallMastery >= 75 ? "KHA" : "CAN_TRAIN_THEM");
                 item.aiDiagnosis = "Đã kiểm thử lại với Qwen3-8B (QLoRA): Mức độ hiểu đề, bám sát gợi ý và đối khớp đáp án chuẩn tăng lên " + item.overallMastery + "%.";
-                persistLocalState();
+                if (isDbEnabled()) {
+                    examRepo.save(toExamEntity(item));
+                } else {
+                    persistLocalState();
+                }
                 return item;
             }
         }
         return null;
+    }
+
+    private void recordStudentTopicAttempt(String studentCode, ExamKnowledgeItem exam, String studentAnswer, boolean correct, String aiSuggestion) {
+        studentTopicStats.computeIfAbsent(studentCode, k -> new java.util.concurrent.ConcurrentHashMap<>())
+            .compute(exam.topic, (t, cur) -> {
+                int[] arr = cur == null ? new int[]{0, 0} : new int[]{cur[0], cur[1]};
+                if (correct) arr[0]++;
+                else arr[1]++;
+                return arr;
+            });
+
+        List<StudentAttemptRecord> history = studentAttemptHistory.computeIfAbsent(studentCode, k -> new CopyOnWriteArrayList<>());
+        StudentAttemptRecord rec = new StudentAttemptRecord(
+            "ATT-" + System.currentTimeMillis(),
+            studentCode,
+            exam.id,
+            exam.subject,
+            exam.topic,
+            exam.questionType,
+            exam.problemStatement,
+            studentAnswer,
+            exam.finalAnswer,
+            correct,
+            aiSuggestion,
+            Instant.now().toString()
+        );
+        history.add(0, rec);
+        if (history.size() > 50) {
+            history.remove(history.size() - 1);
+        }
+        if (isDbEnabled()) {
+            attemptRepo.save(new AiStudentAttemptEntity(
+                rec.id(), rec.studentCode(), rec.examId(), rec.subject(), rec.topic(),
+                rec.questionType(), rec.problemStatement(), rec.studentAnswer(),
+                rec.correctAnswer(), rec.correct(), rec.aiSuggestion(), rec.timestamp()
+            ));
+        } else {
+            persistLocalState();
+        }
+    }
+
+    /**
+     * Phân tích điểm yếu thực tế của RIÊNG từng học sinh (Anti-IDOR Scope) từ:
+     * 1) Bảng điểm thành phần thật (TX1, TX2, GK, CK) trong AuthShieldMockerEngine
+     * 2) Lịch sử làm đúng / sai thực tế từng chuyên đề trên Gia sư AI
+     * -> Gợi ý đúng đề trong Kho Đề Chung của nhà trường để bù lỗ hổng kiến thức.
+     */
+    public Map<String, Object> getStudentWeaknessProfile(String studentCode) {
+        String code = (studentCode == null || studentCode.isBlank()) ? "HS001" : studentCode;
+        var gradeOpt = engine.getStudentGrades().stream()
+            .filter(g -> code.equalsIgnoreCase(g.studentCode))
+            .findFirst();
+
+        Map<String, int[]> attempts = studentTopicStats.getOrDefault(code, Map.of());
+        List<Map<String, Object>> topicAnalysis = new ArrayList<>();
+        ExamKnowledgeItem weakestExam = null;
+        int lowestMastery = 101;
+
+        for (ExamKnowledgeItem ex : examItems) {
+            int[] stats = attempts.getOrDefault(ex.topic, new int[]{0, 0});
+            int correct = stats[0];
+            int wrong = stats[1];
+            // Khởi tạo baseline từ điểm thành phần thực tế của học sinh + cập nhật live theo số câu đúng/sai
+            int baseMastery = ex.topic.contains("Dao động") ? 65 : (ex.topic.contains("Oxyz") ? 72 : 85);
+            if (gradeOpt.isPresent()) {
+                double tx2 = gradeOpt.get().tx2;
+                if (tx2 > 0 && tx2 < 8.5 && ex.topic.contains("Oxyz")) baseMastery = 68;
+            }
+            int liveMastery = Math.max(25, Math.min(100, baseMastery + (correct * 10) - (wrong * 15)));
+            String status = liveMastery < 70 ? "YEU_CAN_LUYEN" : (liveMastery < 85 ? "TRUNG_BINH" : "VUNG_KIEN_THUC");
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("examId", ex.id);
+            row.put("subject", ex.subject);
+            row.put("topic", ex.topic);
+            row.put("questionType", ex.questionType);
+            row.put("correctCount", correct);
+            row.put("wrongCount", wrong);
+            row.put("studentMastery", liveMastery);
+            row.put("status", status);
+            topicAnalysis.add(row);
+
+            if (liveMastery < lowestMastery) {
+                lowestMastery = liveMastery;
+                weakestExam = ex;
+            }
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("studentCode", code);
+        if (gradeOpt.isPresent()) {
+            var g = gradeOpt.get();
+            result.put("studentName", g.fullName);
+            result.put("averageScore", g.averageScore);
+            result.put("tx1", g.tx1);
+            result.put("tx2", g.tx2);
+            result.put("midterm", g.midterm);
+            result.put("finalExam", g.finalExam);
+            result.put("academicRank", g.academicRank);
+        } else {
+            result.put("studentName", "Nguyễn Hải An");
+            result.put("averageScore", 8.6);
+            result.put("academicRank", "GIOI");
+        }
+        result.put("topics", topicAnalysis);
+        List<StudentAttemptRecord> history = studentAttemptHistory.getOrDefault(code, List.of());
+        result.put("attemptHistory", history);
+        if (weakestExam != null) {
+            result.put("weakestTopic", weakestExam.topic);
+            result.put("weakestExamId", weakestExam.id);
+            result.put("weakestMastery", lowestMastery);
+            long wrongTotal = history.stream().filter(h -> !h.correct()).count();
+            long rightTotal = history.stream().filter(StudentAttemptRecord::correct).count();
+            String coachMsg = wrongTotal > 0
+                ? "Dựa trên lịch sử làm bài của riêng bạn (" + rightTotal + " đúng · " + wrongTotal + " sai), bạn đang yếu nhất ở chuyên đề '" + weakestExam.topic + "' (" + lowestMastery + "%). Gợi ý: " + weakestExam.solvingHints
+                : "Bạn đang giữ phong độ tốt! Hãy bắt đầu ôn chuyên đề '" + weakestExam.topic + "' (" + lowestMastery + "%) để nâng điểm số lên mức tuyệt đối nhé.";
+            result.put("aiCoachAdvice", coachMsg);
+        }
+        return result;
     }
 
     public Qwen3ConfigProperties getConfig() { return config; }

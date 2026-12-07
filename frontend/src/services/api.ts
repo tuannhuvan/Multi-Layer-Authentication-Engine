@@ -23,6 +23,7 @@ export type ScreenCode =
   | 'SCR-ADM-05'
   | 'SCR-ADM-06'
   | 'SCR-ADM-07'
+  | 'SCR-ADM-08'
   | 'SCR-BRD-01'
   | 'SCR-BRD-02'
   | 'SCR-BRD-03'
@@ -180,6 +181,17 @@ export const MASTER_SITEMAP_28: ScreenDefinition[] = [
     tables: 'ai_training_datasets, ai_local_models, ai_knowledge_chunks',
     requiredAcr: 'S3',
     securityNote: 'PII Scrubber NĐ 13/2023; Unsloth QLoRA Qwen3-8B; SoD-04 Maker ≠ Checker S3',
+  },
+  {
+    code: 'SCR-ADM-08',
+    route: '/admin/exam-bank-ai',
+    title: 'Kho Đề Thi Chung (Đề 10–50 Câu), Gợi Ý, Lời Giải & Đánh Giá Mức Độ Hiểu Qwen3-8B',
+    shortTitle: 'Kho Đề thi & Tri thức AI',
+    zone: 'ADMIN',
+    useCases: 'UC-23, UC-ADM-17',
+    tables: 'ai_training_datasets, ai_knowledge_chunks',
+    requiredAcr: 'S2',
+    securityNote: 'Kho đề chuẩn dùng chung toàn trường (Đề nhỏ 10 câu / Đề lớn 40–50 câu); đồng bộ Gia sư AI',
   },
 
   // PHÂN KHU 2: BAN LÃNH ĐẠO - BOARD (6 TRANG)

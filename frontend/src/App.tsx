@@ -44,6 +44,7 @@ import { BoardWorkspace } from './workspaces/board/BoardWorkspace';
 import { TeacherWorkspace } from './workspaces/teacher/TeacherWorkspace';
 import { StudentWorkspace } from './workspaces/student/StudentWorkspace';
 import { AiTrainingCenterView } from './workspaces/ai/AiTrainingCenterView';
+import { ExamBankPageView } from './workspaces/ai/ExamBankPageView';
 import { AiTutorView } from './workspaces/ai/AiTutorView';
 
 const INITIAL_STUDENTS: StudentGradeRow[] = [
@@ -168,17 +169,51 @@ const INITIAL_WORM_LOGS: WormAuditEntry[] = [
   },
 ];
 
+const SESSION_STORAGE_KEY = 'authshield_active_session_v1';
+
 export const App: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<'AKADEMI_DASHBOARD' | 'SCREEN_DETAIL' | 'USER_PROFILE'>('SCREEN_DETAIL');
+  const savedAuth = (() => {
+    try {
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(savedAuth?.isAuthenticated));
+  const [viewMode, setViewMode] = useState<'AKADEMI_DASHBOARD' | 'SCREEN_DETAIL' | 'USER_PROFILE'>(
+    savedAuth?.viewMode || 'SCREEN_DETAIL'
+  );
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
 
-  const [session, setSession] = useState<UserSession>(PRESET_ACCOUNTS.gv_kiem_pho_ht_01);
+  const [session, setSession] = useState<UserSession>(
+    savedAuth?.session || PRESET_ACCOUNTS.gv_kiem_pho_ht_01
+  );
   const [academicContext, setAcademicContext] = useState<string>('2026-2027-HK1');
-  const [activeScreen, setActiveScreen] = useState<ScreenCode>('SCR-TCH-02');
-  const [expandedZone, setExpandedZone] = useState<'AUTH' | WorkspaceScope | null>('TEACHER');
+  const [activeScreen, setActiveScreen] = useState<ScreenCode>(
+    savedAuth?.activeScreen || 'SCR-TCH-02'
+  );
+  const [expandedZone, setExpandedZone] = useState<'AUTH' | WorkspaceScope | null>(
+    savedAuth?.session?.active_scope || 'TEACHER'
+  );
+
+  React.useEffect(() => {
+    try {
+      if (isAuthenticated) {
+        sessionStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify({ isAuthenticated, session, activeScreen, viewMode })
+        );
+      } else {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [isAuthenticated, session, activeScreen, viewMode]);
 
   const [selectedClassId, setSelectedClassId] = useState<string>('12A1');
   const [students, setStudents] = useState<StudentGradeRow[]>(INITIAL_STUDENTS);
@@ -269,7 +304,7 @@ export const App: React.FC = () => {
     }
     if (sess.active_scope === 'BOARD') {
       return MASTER_SITEMAP_28.filter(
-        (s) => s.zone === 'BOARD' || s.code === 'SCR-ADM-07'
+        (s) => s.zone === 'BOARD' || s.code === 'SCR-ADM-07' || s.code === 'SCR-ADM-08'
       );
     }
     return MASTER_SITEMAP_28.filter((s) => s.zone === sess.active_scope);
@@ -1111,6 +1146,7 @@ export const App: React.FC = () => {
                 {activeScreen === 'SCR-ADM-07' && (
                   <AiTrainingCenterView
                     session={session}
+                    onOpenExamBank={() => navigateToScreen('SCR-ADM-08')}
                     onRequireStepUpS3={(ctx, cb) => openStepUpModal('S3', ctx, cb)}
                     onNotify={notifySuccess}
                     onProblem={(status, title, detail, error_code) =>
@@ -1126,9 +1162,13 @@ export const App: React.FC = () => {
                   />
                 )}
 
+                {activeScreen === 'SCR-ADM-08' && (
+                  <ExamBankPageView session={session} onNotify={notifySuccess} />
+                )}
+
                 {activeScreen === 'SCR-STU-07' && <AiTutorView session={session} />}
 
-                {currentScreenDef.zone === 'ADMIN' && activeScreen !== 'SCR-ADM-07' && (
+                {currentScreenDef.zone === 'ADMIN' && activeScreen !== 'SCR-ADM-07' && activeScreen !== 'SCR-ADM-08' && (
                   <AdminWorkspace
                     activeScreen={activeScreen}
                     session={session}
