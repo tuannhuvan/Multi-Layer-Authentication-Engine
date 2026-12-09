@@ -10,6 +10,12 @@ public class AiExamKnowledgeEntity {
     @Column(name = "id", length = 64)
     private String id;
 
+    @Column(name = "exam_set_id", length = 64)
+    private String examSetId;
+
+    @Column(name = "question_number")
+    private Integer questionNumber;
+
     @Column(name = "subject", nullable = false, length = 100)
     private String subject;
 
@@ -99,6 +105,10 @@ public class AiExamKnowledgeEntity {
     }
 
     public String getId() { return id; }
+    public String getExamSetId() { return examSetId; }
+    public void setExamSetId(String examSetId) { this.examSetId = examSetId; }
+    public Integer getQuestionNumber() { return questionNumber; }
+    public void setQuestionNumber(Integer questionNumber) { this.questionNumber = questionNumber; }
     public String getSubject() { return subject; }
     public String getTopic() { return topic; }
     public String getDifficulty() { return difficulty; }

@@ -45,6 +45,27 @@ public class AiTrainingRestController {
         );
     }
 
+    @GetMapping("/exam-sets")
+    public Map<String, Object> listExamSetsAndQuestions() {
+        return Map.of(
+            "exam_sets", aiService.getExamSets(),
+            "questions", aiService.getExamItems(),
+            "db_connected", aiService.isDbEnabled()
+        );
+    }
+
+    @PostMapping("/exam-sets")
+    public AiTrainingService.ExamSetDto createExamSet(@RequestBody Map<String, Object> body) {
+        return aiService.createExamSet(
+            String.valueOf(body.getOrDefault("title", "Bộ đề mới")),
+            String.valueOf(body.getOrDefault("subject", "Toán 12")),
+            String.valueOf(body.getOrDefault("size_category", "SMALL_10")),
+            ((Number) body.getOrDefault("target_question_count", 10)).intValue(),
+            ((Number) body.getOrDefault("duration_minutes", 15)).intValue(),
+            String.valueOf(body.getOrDefault("created_by", "hieu_truong_01"))
+        );
+    }
+
     @PostMapping("/exams")
     @SuppressWarnings("unchecked")
     public AiTrainingService.ExamKnowledgeItem addExam(@RequestBody Map<String, Object> body) {
@@ -52,6 +73,7 @@ public class AiTrainingRestController {
             ? list.stream().map(String::valueOf).toList()
             : List.of();
         return aiService.addExamKnowledgeItem(
+            String.valueOf(body.getOrDefault("exam_set_id", "SET-TOAN-15P")),
             String.valueOf(body.getOrDefault("subject", "Toán 12")),
             String.valueOf(body.getOrDefault("topic", "Chuyên đề mới")),
             String.valueOf(body.getOrDefault("difficulty", "Vận dụng")),
@@ -67,15 +89,95 @@ public class AiTrainingRestController {
         );
     }
 
-    @PostMapping("/tutor/interact")
-    public Map<String, Object> tutorInteract(@RequestBody Map<String, String> body) {
-        return aiService.interactWithStudentTutor(
-            body.getOrDefault("prompt", ""),
-            body.getOrDefault("active_exam_id", ""),
-            body.getOrDefault("action", ""),
-            body.getOrDefault("username", "hs_nguyen_an_12a1"),
-            body.getOrDefault("student_code", "HS001")
+    @PostMapping("/exams/bulk")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> addExamsBulk(@RequestBody Map<String, Object> body) {
+        String examSetId = String.valueOf(body.getOrDefault("exam_set_id", "SET-TOAN-15P"));
+        String subject = String.valueOf(body.getOrDefault("subject", "Toán 12"));
+        String actor = String.valueOf(body.getOrDefault("actor", "admin_root"));
+        List<Map<String, Object>> items = body.get("items") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
+        List<AiTrainingService.ExamKnowledgeItem> created = new java.util.ArrayList<>();
+        for (Map<String, Object> it : items) {
+            List<String> opts = it.get("options") instanceof List<?> ol ? ol.stream().map(String::valueOf).toList() : List.of();
+            created.add(aiService.addExamKnowledgeItem(
+                examSetId,
+                String.valueOf(it.getOrDefault("subject", subject)),
+                String.valueOf(it.getOrDefault("topic", subject)),
+                String.valueOf(it.getOrDefault("difficulty", "Vận dụng")),
+                String.valueOf(it.getOrDefault("question_type", opts.isEmpty() ? "ESSAY" : "MULTIPLE_CHOICE")),
+                opts,
+                String.valueOf(it.getOrDefault("problem_statement", "")),
+                String.valueOf(it.getOrDefault("solving_hints", "")),
+                String.valueOf(it.getOrDefault("solving_method", "")),
+                String.valueOf(it.getOrDefault("detailed_solution", "")),
+                String.valueOf(it.getOrDefault("final_answer", "")),
+                String.valueOf(it.getOrDefault("common_mistake", "")),
+                actor
+            ));
+        }
+        return Map.of("ok", true, "created_count", created.size(), "items", created);
+    }
+
+    @PutMapping("/exams/{examId}")
+    public ResponseEntity<Object> updateExam(@PathVariable String examId, @RequestBody Map<String, Object> body) {
+        List<String> opts = body.get("options") instanceof List<?> list
+            ? list.stream().map(String::valueOf).toList()
+            : null;
+        var updated = aiService.updateExamKnowledgeItem(
+            examId,
+            body.containsKey("topic") ? String.valueOf(body.get("topic")) : null,
+            body.containsKey("difficulty") ? String.valueOf(body.get("difficulty")) : null,
+            body.containsKey("question_type") ? String.valueOf(body.get("question_type")) : null,
+            opts,
+            body.containsKey("problem_statement") ? String.valueOf(body.get("problem_statement")) : null,
+            body.containsKey("solving_hints") ? String.valueOf(body.get("solving_hints")) : null,
+            body.containsKey("solving_method") ? String.valueOf(body.get("solving_method")) : null,
+            body.containsKey("detailed_solution") ? String.valueOf(body.get("detailed_solution")) : null,
+            body.containsKey("final_answer") ? String.valueOf(body.get("final_answer")) : null,
+            body.containsKey("common_mistake") ? String.valueOf(body.get("common_mistake")) : null,
+            String.valueOf(body.getOrDefault("actor", "admin_root"))
         );
+        if (updated == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(updated);
+    }
+
+    @DeleteMapping("/exams/{examId}")
+    public ResponseEntity<Map<String, Object>> deleteExam(@PathVariable String examId) {
+        boolean deleted = aiService.deleteExamItem(examId);
+        return deleted ? ResponseEntity.ok(Map.of("ok", true, "deleted_id", examId)) : ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/tutor/interact")
+    public Map<String, Object> tutorInteract(@RequestBody Map<String, Object> body) {
+        boolean viewedSolutionBeforeCorrect = Boolean.TRUE.equals(body.get("solution_viewed_before_correct"))
+            || "true".equalsIgnoreCase(String.valueOf(body.getOrDefault("solution_viewed_before_correct", "false")));
+        return aiService.interactWithStudentTutor(
+            String.valueOf(body.getOrDefault("prompt", "")),
+            String.valueOf(body.getOrDefault("active_exam_id", "")),
+            String.valueOf(body.getOrDefault("action", "")),
+            String.valueOf(body.getOrDefault("username", "hs_nguyen_an_12a1")),
+            String.valueOf(body.getOrDefault("student_code", "HS001")),
+            viewedSolutionBeforeCorrect
+        );
+    }
+
+    @PostMapping("/tutor/teacher-assessment")
+    public Map<String, Object> syncTeacherAssessment(@RequestBody Map<String, Object> body) {
+        String studentCode = String.valueOf(body.getOrDefault("student_code", "HS001"));
+        var rec = aiService.recordTeacherAssessment(
+            studentCode,
+            String.valueOf(body.getOrDefault("assignment_title", "Bài kiểm tra Giáo viên giao")),
+            String.valueOf(body.getOrDefault("subject", "Toán 12")),
+            String.valueOf(body.getOrDefault("topic", "Hình học không gian Oxyz")),
+            ((Number) body.getOrDefault("correct_count", 0)).intValue(),
+            ((Number) body.getOrDefault("wrong_count", 0)).intValue(),
+            ((Number) body.getOrDefault("score", 7.0)).doubleValue(),
+            String.valueOf(body.getOrDefault("teacher_name", "TS. Nguyễn Văn Minh")),
+            String.valueOf(body.getOrDefault("teacher_comment", ""))
+        );
+        return Map.of("ok", true, "assessment", rec, "student_profile", aiService.getStudentWeaknessProfile(studentCode));
     }
 
     @GetMapping("/tutor/profile")
