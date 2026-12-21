@@ -56,4 +56,37 @@ class AiTrainingSoD04Test {
         assertEquals(true, res.get("blocked"));
         assertEquals("qwen3:8b", res.get("model"));
     }
+
+    @Test
+    void fiveProductionUpgradesWorkEndToEnd() {
+        AuthShieldMockerEngine engine = new AuthShieldMockerEngine();
+        AiTrainingService ai = new AiTrainingService(new Qwen3ConfigProperties(), engine);
+
+        // 1. RAG Hybrid Semantic Search
+        var hits = ai.searchRag("khoang cach mat phang oxyz", "ALL", 3);
+        assertFalse(hits.isEmpty());
+        assertTrue(hits.get(0).similarityScore() > 0.35);
+
+        // 3. Golden Benchmark Regression Gate blocks activation when model regresses
+        var staged = ai.startQloraTrainingJob("ALL_AGENTS", "Qwen/Qwen3-8B (qwen3:8b)", 16, 3, "maker-1", "admin_root");
+        var failedBench = ai.runGoldenBenchmark(staged.modelId, true);
+        assertNotNull(failedBench);
+        assertFalse(failedBench.passed());
+        var blockedAct = ai.activateModelWithSoD04(staged.modelId, "checker-2", "S3");
+        assertEquals(400, blockedAct.get("status"));
+        assertEquals("REGRESSION_GATE_BLOCKED", blockedAct.get("error_code"));
+
+        // 4. DPO Preference Pairs + JSONL export with PII scrubbing
+        var pair = ai.addDpoPair("Toán 12", "TS. Minh", "HS001 hỏi tích phân", "Trả lời sơ sài", "Hướng dẫn từng bước chi tiết");
+        assertTrue(pair.promptMasked().contains("[MASKED_STUDENT_ID]"));
+        String jsonl = ai.exportDpoJsonl();
+        assertTrue(jsonl.contains("\"chosen\"") && jsonl.contains("\"rejected\""));
+
+        // 5. Inference Engine Switcher (Ollama <-> vLLM) & Multimodal Handwriting OCR
+        var vllmStatus = ai.switchInferenceEngine("vllm", "http://127.0.0.1:8000/v1/chat/completions");
+        assertEquals("vllm", vllmStatus.get("active_engine"));
+        var ocr = ai.gradeHandwrittenSolution("EX-MATH-01", "bai-lam.jpg", "", "Em tính ra 1", "hs_an", "HS001");
+        assertEquals(true, ocr.get("ok"));
+        assertTrue(String.valueOf(ocr.get("reply")).contains("Qwen2.5-VL"));
+    }
 }

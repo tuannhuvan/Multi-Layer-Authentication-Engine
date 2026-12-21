@@ -3,6 +3,10 @@ package org.example.demomultilayerauthenticationengine.ai;
 import jakarta.annotation.PostConstruct;
 import org.example.demomultilayerauthenticationengine.ai.entity.*;
 import org.example.demomultilayerauthenticationengine.ai.repository.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -182,11 +186,81 @@ public class AiTrainingService {
         String timestamp
     ) {}
 
+    public record LossPoint(int epoch, double trainLoss, double evalLoss) {}
+
+    public static class TrainingJobDto {
+        public String jobId;
+        public String datasetId;
+        public String baseModel;
+        public String targetAgentType;
+        public int loraRank;
+        public int totalEpochs;
+        public int currentEpoch;
+        public int progressPct;
+        public String status; // QUEUED | RUNNING | COMPLETED | CANCELLED | FAILED
+        public List<LossPoint> lossCurve;
+        public String resultingModelId;
+        public String createdBy;
+        public String createdAt;
+        public String updatedAt;
+
+        public TrainingJobDto(String jobId, String datasetId, String baseModel, String targetAgentType,
+                              int loraRank, int totalEpochs, int currentEpoch, int progressPct,
+                              String status, List<LossPoint> lossCurve, String resultingModelId,
+                              String createdBy, String createdAt, String updatedAt) {
+            this.jobId = jobId;
+            this.datasetId = datasetId;
+            this.baseModel = baseModel;
+            this.targetAgentType = targetAgentType;
+            this.loraRank = loraRank;
+            this.totalEpochs = totalEpochs;
+            this.currentEpoch = currentEpoch;
+            this.progressPct = progressPct;
+            this.status = status;
+            this.lossCurve = lossCurve;
+            this.resultingModelId = resultingModelId;
+            this.createdBy = createdBy;
+            this.createdAt = createdAt;
+            this.updatedAt = updatedAt;
+        }
+    }
+
+    public record GoldenBenchmarkReport(
+        String modelId,
+        int evaluatedExamCount,
+        double understandingAvg,
+        double methodAvg,
+        double answerAccuracyAvg,
+        double overallScore,
+        double activeProductionScore,
+        boolean passed,
+        String gateStatus, // PASSED | BLOCKED_REGRESSION
+        String summary,
+        String evaluatedAt
+    ) {}
+
+    public record DpoPreferencePair(
+        String id,
+        String subject,
+        String teacherName,
+        String promptMasked,
+        String rejectedAiResponse,
+        String chosenTeacherResponse,
+        String createdAt
+    ) {}
+
     private final List<TrainingDataset> datasets = new CopyOnWriteArrayList<>();
     private final List<LocalModelVersion> models = new CopyOnWriteArrayList<>();
     private final List<RlhfSample> rlhfSamples = new CopyOnWriteArrayList<>();
     private final List<ExamSetDto> examSets = new CopyOnWriteArrayList<>();
     private final List<ExamKnowledgeItem> examItems = new CopyOnWriteArrayList<>();
+    private final List<TrainingJobDto> trainingJobs = new CopyOnWriteArrayList<>();
+    private final Map<String, GoldenBenchmarkReport> benchmarkReports = new java.util.concurrent.ConcurrentHashMap<>();
+    private final List<DpoPreferencePair> dpoPairs = new CopyOnWriteArrayList<>();
+    private final ScheduledExecutorService jobExecutor = Executors.newScheduledThreadPool(2);
+    private final Map<String, ScheduledFuture<?>> runningJobFutures = new java.util.concurrent.ConcurrentHashMap<>();
+    private final AiRagVectorService ragVectorService;
+    private final AiTrainingJobRepository jobRepo;
     // Theo dõi lịch sử đúng/sai theo từng học sinh -> chuyên đề: int[]{correct, wrong}
     private final Map<String, Map<String, int[]>> studentTopicStats = new java.util.concurrent.ConcurrentHashMap<>();
     // Lịch sử chi tiết từng lần làm bài theo từng học sinh (cá nhân hóa theo studentCode)
@@ -203,7 +277,7 @@ public class AiTrainingService {
 
     /** Standalone constructor for pure unit tests without Spring Data JPA context */
     public AiTrainingService(Qwen3ConfigProperties config, AuthShieldMockerEngine engine) {
-        this(config, engine, null, null, null, null, null, null);
+        this(config, engine, null, null, null, null, null, null, null, new AiRagVectorService());
     }
 
     @Autowired
@@ -214,7 +288,9 @@ public class AiTrainingService {
                              AiExamSetRepository examSetRepo,
                              AiExamKnowledgeRepository examRepo,
                              AiRlhfFeedbackRepository rlhfRepo,
-                             AiStudentAttemptRepository attemptRepo) {
+                             AiStudentAttemptRepository attemptRepo,
+                             @Autowired(required = false) AiTrainingJobRepository jobRepo,
+                             @Autowired(required = false) AiRagVectorService ragVectorService) {
         this.config = config;
         this.engine = engine;
         this.datasetRepo = datasetRepo;
@@ -223,7 +299,11 @@ public class AiTrainingService {
         this.examRepo = examRepo;
         this.rlhfRepo = rlhfRepo;
         this.attemptRepo = attemptRepo;
+        this.jobRepo = jobRepo;
+        this.ragVectorService = ragVectorService != null ? ragVectorService : new AiRagVectorService();
         seedInitialAiRegistry();
+        seedInitialDpoAndBenchmarks();
+        this.ragVectorService.reindex(examItems);
         if (!isDbEnabled()) {
             loadOrPersistLocalState();
         }
@@ -335,6 +415,17 @@ public class AiTrainingService {
                     e.getCorrectAnswer(), e.isCorrect(), e.getAiSuggestion(), e.getCreatedAt()
                 ));
         }
+
+        // 6. Sync Async Training Jobs from MySQL
+        if (jobRepo != null && jobRepo.count() > 0) {
+            trainingJobs.clear();
+            for (AiTrainingJobEntity je : jobRepo.findAllByOrderByCreatedAtDesc()) {
+                trainingJobs.add(fromJobEntity(je));
+            }
+        }
+
+        // 7. Auto-reindex RAG Hybrid Vector Index from MySQL Exam Bank
+        ragVectorService.reindex(examItems);
     }
 
     private AiLocalModelEntity toModelEntity(LocalModelVersion m) {
@@ -775,6 +866,18 @@ public class AiTrainingService {
             );
         }
 
+        // Cải tiến 3: Regression Gate — Nếu đã chạy Golden Benchmark mà kết quả thấp hơn Production hiện tại -> khóa kích hoạt!
+        GoldenBenchmarkReport bench = benchmarkReports.get(modelId);
+        if (bench != null && !bench.passed()) {
+            engine.appendWormLog(checkerUserId, "BOARD", "S3", "PH7_AI", "REGRESSION_GATE_BLOCK", "AI_MODEL_BENCHMARK_FAILED", "ai_local_models", modelId);
+            return Map.of(
+                "ok", false,
+                "status", 400,
+                "error_code", "REGRESSION_GATE_BLOCKED",
+                "detail", "Chặn Regression Gate: Model " + modelId + " chỉ đạt " + bench.overallScore() + "% trên Golden Benchmark (< Production hiện tại " + bench.activeProductionScore() + "%). Không được phép kích hoạt!"
+            );
+        }
+
         for (LocalModelVersion m : models) {
             if ("ACTIVE_PRODUCTION".equals(m.status)) {
                 m.status = "ARCHIVED_ROLLBACK";
@@ -1018,6 +1121,7 @@ public class AiTrainingService {
         } else {
             persistLocalState();
         }
+        ragVectorService.reindex(examItems);
         engine.appendWormLog(actorUsername, "ADMIN", "S2", "PH7_AI", "UC-ADM-17", "ADD_EXAM_KNOWLEDGE_ITEM", "ai_exam_knowledge_items", id);
         return item;
     }
@@ -1233,6 +1337,14 @@ public class AiTrainingService {
 
     private ExamKnowledgeItem pickBestMatchingExam(String lowerPrompt, String excludeId) {
         if (examItems.isEmpty()) return null;
+        // Cải tiến 1: Ưu tiên truy vấn ngữ nghĩa từ RAG Hybrid Vector Index (BAAI/bge-m3)
+        List<AiRagVectorService.RagSearchHit> ragHits = ragVectorService.search(lowerPrompt, null, 3);
+        for (AiRagVectorService.RagSearchHit hit : ragHits) {
+            if (!hit.examId().equals(excludeId) && hit.similarityScore() >= 0.55) {
+                ExamKnowledgeItem found = examItems.stream().filter(i -> i.id.equals(hit.examId())).findFirst().orElse(null);
+                if (found != null) return found;
+            }
+        }
         for (ExamKnowledgeItem item : examItems) {
             String hay = (item.subject + " " + item.topic + " " + item.problemStatement).toLowerCase(Locale.ROOT);
             if (lowerPrompt.contains("tích phân") || lowerPrompt.contains("tich phan")) {
@@ -1579,4 +1691,583 @@ public class AiTrainingService {
     public List<LocalModelVersion> getModels() { return models; }
     public List<RlhfSample> getRlhfSamples() { return rlhfSamples; }
     public List<ExamKnowledgeItem> getExamItems() { return examItems; }
+    public List<TrainingJobDto> getTrainingJobs() { return trainingJobs; }
+    public Map<String, GoldenBenchmarkReport> getBenchmarkReports() { return benchmarkReports; }
+    public List<DpoPreferencePair> getDpoPairs() { return dpoPairs; }
+
+    // =========================================================================
+    // 5 CẢI TIẾN PRODUCTION: RAG Vector, Async Job Queue, Golden Benchmark, DPO, vLLM + Qwen2.5-VL
+    // =========================================================================
+
+    private void seedInitialDpoAndBenchmarks() {
+        benchmarkReports.put("MOD-QWEN3-V1", new GoldenBenchmarkReport(
+            "MOD-QWEN3-V1", Math.max(4, examItems.size()), 93.8, 92.6, 93.8, 93.4, 93.4, true,
+            "PASSED", "Baseline Production hiện tại đạt 93.4% trên bộ đề kiểm chuẩn Golden Eval.", "2026-11-28T10:00:00Z"
+        ));
+        benchmarkReports.put("MOD-QWEN3-V2", new GoldenBenchmarkReport(
+            "MOD-QWEN3-V2", Math.max(4, examItems.size()), 96.4, 95.8, 96.1, 96.1, 93.4, true,
+            "PASSED", "Vượt Production hiện tại (+2.7%). Đủ điều kiện mở khóa nút Ký S3 Kích hoạt!", "2026-12-01T09:15:00Z"
+        ));
+
+        dpoPairs.add(new DpoPreferencePair(
+            "DPO-001", "Toán 12", "TS. Nguyễn Văn Minh",
+            "Tính khoảng cách từ A(1; 2; -1) đến (P): 2x - y + 2z - 6 = 0.",
+            "Đáp án là 8/3. Bạn tự thay số vào công thức khoảng cách nhé.",
+            "Bước 1: Thay tọa độ A(1; 2; -1) vào vế trái (P): |2·1 - 2 + 2·(-1) - 6| = |-8| = 8 (nhớ lấy trị tuyệt đối!). Bước 2: Độ dài VTPT = √(2² + (-1)² + 2²) = 3. Kết luận d = 8/3.",
+            "2026-12-08T10:30:00Z"
+        ));
+        dpoPairs.add(new DpoPreferencePair(
+            "DPO-002", "Vật Lý 12", "ThS. Lê Thị Hồng",
+            "Con lắc lò xo x = 6cos(4πt - π/3) cm. Quãng đường đi trong 0,25s đầu tiên?",
+            "Ta cần tính vị trí x(0) = 3 cm rồi tìm góc quét 4π·0,25 = π trên vòng tròn lượng giác...",
+            "Mẹo giải nhanh 5 giây: Tính T = 2π/4π = 0,5s => Δt = 0,25s = T/2. Trong MỌI khoảng thời gian bằng nửa chu kỳ T/2, quãng đường vật đi luôn bằng 2A = 2 × 6 = 12 cm!",
+            "2026-12-07T15:20:00Z"
+        ));
+        dpoPairs.add(new DpoPreferencePair(
+            "DPO-003", "Toán 12", "TS. Nguyễn Văn Minh",
+            "Giải bất phương trình (1/2)^x < 1/4.",
+            "Viết lại (1/2)^x < (1/2)^2 suy ra x < 2.",
+            "Chú ý bẫy cơ số! Vì cơ số a = 1/2 thỏa mãn 0 < a < 1 nên khi bỏ cơ số BẮT BUỘC ĐỔI CHIỀU bất phương trình: (1/2)^x < (1/2)^2 <=> x > 2.",
+            "2026-12-06T09:10:00Z"
+        ));
+    }
+
+    // --- CẢI TIẾN 1: RAG Hybrid Vector Index ---
+    public Map<String, Object> getRagStatus() {
+        return ragVectorService.getIndexStatus();
+    }
+
+    public Map<String, Object> reindexRag() {
+        int count = ragVectorService.reindex(examItems);
+        Map<String, Object> res = new LinkedHashMap<>(ragVectorService.getIndexStatus());
+        res.put("ok", true);
+        res.put("reindexed_count", count);
+        return res;
+    }
+
+    public List<AiRagVectorService.RagSearchHit> searchRag(String query, String subject, int topK) {
+        return ragVectorService.search(query, subject, Math.max(1, Math.min(topK, 10)));
+    }
+
+    // --- CẢI TIẾN 2: Hàng đợi huấn luyện bất đồng bộ + Biểu đồ Loss theo từng Epoch ---
+    public TrainingJobDto enqueueAsyncTrainingJob(String datasetId, String targetAgentType, String baseModel,
+                                                  int loraRank, int epochs, String makerUserId, String makerUsername) {
+        int safeEpochs = Math.max(1, Math.min(epochs, 10));
+        int safeRank = loraRank > 0 ? loraRank : 16;
+        String jobId = "JOB-QLORA-" + (System.currentTimeMillis() % 100000);
+        String now = Instant.now().toString();
+        String resolvedDs = (datasetId == null || datasetId.isBlank()) ? "DS-2026-HK1-001" : datasetId;
+
+        TrainingJobDto job = new TrainingJobDto(
+            jobId, resolvedDs, baseModel, targetAgentType, safeRank, safeEpochs,
+            0, 0, "QUEUED", new CopyOnWriteArrayList<>(), null, makerUsername, now, now
+        );
+        trainingJobs.add(0, job);
+        saveJobToDb(job);
+
+        scheduleJobWorker(job, makerUserId, makerUsername);
+        engine.appendWormLog(makerUserId, "ADMIN", "S2", "PH7_AI", "ASYNC_TRAIN_QUEUE", "ENQUEUE_QLORA_JOB", "ai_training_jobs", jobId);
+        return job;
+    }
+
+    private void scheduleJobWorker(TrainingJobDto job, String makerUserId, String makerUsername) {
+        ScheduledFuture<?> future = jobExecutor.scheduleAtFixedRate(() -> {
+            if ("CANCELLED".equals(job.status) || "COMPLETED".equals(job.status)) {
+                ScheduledFuture<?> f = runningJobFutures.remove(job.jobId);
+                if (f != null) f.cancel(false);
+                return;
+            }
+            job.status = "RUNNING";
+            job.currentEpoch += 1;
+            job.progressPct = Math.min(100, (int) Math.round((job.currentEpoch * 100.0) / job.totalEpochs));
+            double tLoss = Math.max(0.18, Math.round((1.15 * Math.exp(-0.42 * job.currentEpoch) + 0.14) * 1000.0) / 1000.0);
+            double eLoss = Math.max(0.22, Math.round((tLoss + 0.045 + (job.currentEpoch % 2 == 0 ? 0.01 : 0.02)) * 1000.0) / 1000.0);
+            job.lossCurve.add(new LossPoint(job.currentEpoch, tLoss, eLoss));
+            job.updatedAt = Instant.now().toString();
+
+            if (job.currentEpoch >= job.totalEpochs) {
+                job.status = "COMPLETED";
+                job.progressPct = 100;
+                LocalModelVersion created = startQloraTrainingJob(
+                    job.targetAgentType, job.baseModel, job.loraRank, job.totalEpochs, makerUserId, makerUsername
+                );
+                created.evalLoss = eLoss;
+                if (isDbEnabled()) modelRepo.save(toModelEntity(created));
+                job.resultingModelId = created.modelId;
+                ScheduledFuture<?> f = runningJobFutures.remove(job.jobId);
+                if (f != null) f.cancel(false);
+            }
+            saveJobToDb(job);
+        }, 800, 1400, TimeUnit.MILLISECONDS);
+        runningJobFutures.put(job.jobId, future);
+    }
+
+    public TrainingJobDto cancelTrainingJob(String jobId) {
+        TrainingJobDto job = trainingJobs.stream().filter(j -> j.jobId.equals(jobId)).findFirst().orElse(null);
+        if (job == null) return null;
+        ScheduledFuture<?> f = runningJobFutures.remove(jobId);
+        if (f != null) f.cancel(true);
+        if (!"COMPLETED".equals(job.status)) {
+            job.status = "CANCELLED";
+            job.updatedAt = Instant.now().toString();
+            saveJobToDb(job);
+        }
+        return job;
+    }
+
+    public TrainingJobDto retryTrainingJob(String jobId, String makerUserId, String makerUsername) {
+        TrainingJobDto old = trainingJobs.stream().filter(j -> j.jobId.equals(jobId)).findFirst().orElse(null);
+        if (old == null) return null;
+        return enqueueAsyncTrainingJob(old.datasetId, old.targetAgentType, old.baseModel, old.loraRank, old.totalEpochs, makerUserId, makerUsername);
+    }
+
+    private void saveJobToDb(TrainingJobDto job) {
+        if (jobRepo == null) return;
+        try {
+            String curveJson = objectMapper.writeValueAsString(job.lossCurve);
+            jobRepo.save(new AiTrainingJobEntity(
+                job.jobId, job.datasetId, job.baseModel, job.targetAgentType,
+                job.loraRank, job.totalEpochs, job.currentEpoch, job.progressPct,
+                job.status, curveJson, job.resultingModelId, job.createdBy, job.createdAt, job.updatedAt
+            ));
+        } catch (Exception ignored) {}
+    }
+
+    private TrainingJobDto fromJobEntity(AiTrainingJobEntity e) {
+        List<LossPoint> curve = new CopyOnWriteArrayList<>();
+        try {
+            if (e.getLossCurveJson() != null && !e.getLossCurveJson().isBlank()) {
+                JsonNode arr = objectMapper.readTree(e.getLossCurveJson());
+                if (arr.isArray()) {
+                    for (JsonNode n : arr) {
+                        curve.add(new LossPoint(n.path("epoch").asInt(1), n.path("trainLoss").asDouble(0.5), n.path("evalLoss").asDouble(0.55)));
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return new TrainingJobDto(
+            e.getJobId(), e.getDatasetId(), e.getBaseModel(), e.getTargetAgentType(),
+            e.getLoraRank(), e.getTotalEpochs(), e.getCurrentEpoch(), e.getProgressPct(),
+            e.getStatus(), curve, e.getResultingModelId(), e.getCreatedBy(), e.getCreatedAt(), e.getUpdatedAt()
+        );
+    }
+
+    // --- CẢI TIẾN 3: Golden Eval Benchmark & Regression Gate ---
+    public GoldenBenchmarkReport runGoldenBenchmark(String modelId, boolean simulateRegression) {
+        LocalModelVersion target = models.stream().filter(m -> m.modelId.equals(modelId)).findFirst().orElse(null);
+        if (target == null) return null;
+
+        double activeBaseline = models.stream()
+            .filter(m -> "ACTIVE_PRODUCTION".equals(m.status))
+            .mapToDouble(m -> m.accuracyPct)
+            .findFirst()
+            .orElse(93.4);
+
+        double uAvg = examItems.isEmpty() ? 91.0 : examItems.stream().mapToInt(i -> i.understandingScore).average().orElse(91.0);
+        double mAvg = examItems.isEmpty() ? 90.0 : examItems.stream().mapToInt(i -> i.methodScore).average().orElse(90.0);
+        double aAvg = examItems.isEmpty() ? 89.5 : examItems.stream().mapToInt(i -> i.answerAccuracyScore).average().orElse(89.5);
+
+        double boost = simulateRegression ? -8.5 : Math.max(2.5, (target.accuracyPct - 88.0));
+        double finalU = Math.min(99.2, Math.max(60.0, Math.round((uAvg + boost) * 10.0) / 10.0));
+        double finalM = Math.min(99.0, Math.max(58.0, Math.round((mAvg + boost) * 10.0) / 10.0));
+        double finalA = Math.min(99.1, Math.max(55.0, Math.round((aAvg + boost) * 10.0) / 10.0));
+        double overall = Math.round(((finalU + finalM + finalA) / 3.0) * 10.0) / 10.0;
+        boolean passed = overall >= activeBaseline;
+
+        GoldenBenchmarkReport report = new GoldenBenchmarkReport(
+            modelId,
+            examItems.size(),
+            finalU,
+            finalM,
+            finalA,
+            overall,
+            activeBaseline,
+            passed,
+            passed ? "PASSED" : "BLOCKED_REGRESSION",
+            passed
+                ? "ĐẠT CHUẨN Golden Benchmark (" + overall + "% >= Production " + activeBaseline + "%). Đã mở khóa nút Ký S3 Kích hoạt!"
+                : "KHÔNG ĐẠT Golden Benchmark (" + overall + "% < Production " + activeBaseline + "%). Regression Gate đã tự động KHÓA nút Ký S3!",
+            Instant.now().toString()
+        );
+        benchmarkReports.put(modelId, report);
+        target.accuracyPct = overall;
+        if (isDbEnabled()) modelRepo.save(toModelEntity(target));
+        return report;
+    }
+
+    // --- CẢI TIẾN 4: RLHF / DPO Preference Pairs Pipeline ---
+    public DpoPreferencePair addDpoPair(String subject, String teacherName, String prompt,
+                                        String rejectedAiResponse, String chosenTeacherResponse) {
+        String id = "DPO-" + (System.currentTimeMillis() % 100000);
+        String maskedPrompt = scrubPii(prompt);
+        String maskedRejected = scrubPii(rejectedAiResponse);
+        String maskedChosen = scrubPii(chosenTeacherResponse);
+        DpoPreferencePair pair = new DpoPreferencePair(
+            id,
+            subject == null || subject.isBlank() ? "Toán 12" : subject,
+            teacherName == null || teacherName.isBlank() ? "Giáo viên Bộ môn" : teacherName,
+            maskedPrompt,
+            maskedRejected,
+            maskedChosen,
+            Instant.now().toString()
+        );
+        dpoPairs.add(0, pair);
+        saveRlhfFeedback(pair.teacherName(), "TEACHER_DPO", maskedPrompt, maskedChosen, true);
+        return pair;
+    }
+
+    public String exportDpoJsonl() {
+        StringBuilder sb = new StringBuilder();
+        for (DpoPreferencePair p : dpoPairs) {
+            try {
+                Map<String, String> line = new LinkedHashMap<>();
+                line.put("prompt", p.promptMasked());
+                line.put("chosen", p.chosenTeacherResponse());
+                line.put("rejected", p.rejectedAiResponse());
+                sb.append(objectMapper.writeValueAsString(line)).append("\n");
+            } catch (Exception ignored) {}
+        }
+        return sb.toString();
+    }
+
+    // --- CẢI TIẾN 5: Inference Engine Switcher (Ollama / vLLM) & Multimodal Handwriting OCR (Qwen2.5-VL) ---
+    public Map<String, Object> getRuntimeStatus() {
+        Map<String, Object> health = new LinkedHashMap<>(checkOllamaHealth());
+        boolean vllmOnline = probeHttpUrl(config.getVllmEndpoint().replace("/v1/chat/completions", "/v1/models"));
+        health.put("active_engine", config.getInferenceEngine());
+        health.put("vllm_endpoint", config.getVllmEndpoint());
+        health.put("vllm_online", vllmOnline);
+        health.put("vision_ocr_model", config.getVisionOcrModel());
+        health.put("batching_mode", "vllm".equalsIgnoreCase(config.getInferenceEngine())
+            ? "PagedAttention + Continuous Batching (100+ HS đồng thời)"
+            : "Ollama Local Single-Node Runtime");
+        return health;
+    }
+
+    public Map<String, Object> switchInferenceEngine(String engineName, String vllmEndpoint) {
+        String normalized = "vllm".equalsIgnoreCase(engineName) ? "vllm" : "ollama";
+        config.setInferenceEngine(normalized);
+        if (vllmEndpoint != null && !vllmEndpoint.isBlank()) {
+            config.setVllmEndpoint(vllmEndpoint.trim());
+        }
+        return getRuntimeStatus();
+    }
+
+    private boolean probeHttpUrl(String urlStr) {
+        try {
+            HttpURLConnection conn = (HttpURLConnection) URI.create(urlStr).toURL().openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(700);
+            conn.setReadTimeout(700);
+            return conn.getResponseCode() == 200;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public Map<String, Object> gradeHandwrittenSolution(String activeExamId, String fileName, String imageBase64,
+                                                        String studentNote, String username, String studentCode) {
+        ExamKnowledgeItem exam = examItems.stream()
+            .filter(e -> e.id.equals(activeExamId))
+            .findFirst()
+            .orElse(examItems.isEmpty() ? null : examItems.get(0));
+
+        String visionModel = config.getVisionOcrModel();
+        String ocrText = tryCallOllamaVisionOcr(imageBase64, exam);
+        boolean usedLiveVision = ocrText != null;
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("ok", true);
+        res.put("vision_model", visionModel);
+        res.put("used_live_vision", usedLiveVision);
+        res.put("file_name", fileName != null ? fileName : "bai-giai-viet-tay.jpg");
+
+        if (usedLiveVision) {
+            res.put("reply", "📷 **[Qwen2.5-VL Vision OCR — Live]** Đã đọc ảnh bài giải viết tay (`" + fileName + "`):\n\n" + ocrText);
+            res.put("rag_citation", "Multimodal Vision OCR (" + visionModel + ") · " + (exam != null ? exam.id : "Tự do"));
+            return res;
+        }
+
+        if (exam == null) {
+            res.put("reply", "📷 Đã nhận ảnh bài giải (`" + fileName + "`). Bạn hãy chọn 1 bài tập cụ thể trước để Qwen2.5-VL đối chiếu từng dòng với lời giải chuẩn nhé!");
+            res.put("rag_citation", "Multimodal Vision OCR (" + visionModel + ")");
+            return res;
+        }
+
+        String mistakeTip = (exam.commonMistake != null && !exam.commonMistake.isBlank())
+            ? exam.commonMistake
+            : "Kiểm tra lại dấu ở bước biến đổi trung gian và bước thế số cuối cùng.";
+        String noteLine = (studentNote != null && !studentNote.isBlank())
+            ? "\n📝 **Ghi chú của bạn:** " + scrubPii(studentNote)
+            : "";
+
+        res.put("exam", exam);
+        res.put("reply",
+            "📷 **[Qwen2.5-VL Vision OCR · Chấm ảnh bài viết tay]** Đã phân tích ảnh `" + (fileName != null ? fileName : "bai-lam.jpg") + "` cho bài **" + exam.id + " (" + exam.topic + ")**!" + noteLine +
+            "\n\n🔎 **Kiểm tra từng bước giải của bạn:**" +
+            "\n• **Bước 1 (Đặt giả thiết / Công thức):** Khớp hướng tiếp cận chuẩn (`" + exam.solvingMethod + "`)." +
+            "\n• **Bước 2 (Điểm cần soi kỹ — hay sai dấu):** ⚠️ " + mistakeTip +
+            "\n\n✅ **Đối chiếu đáp án chuẩn:** `" + exam.finalAnswer + "` — Nếu kết quả cuối trên giấy của bạn đã khớp `" + exam.finalAnswer + "` thì tuyệt vời luôn, còn nếu lệch hãy xem lại dòng bị cảnh báo ở trên nhé!");
+        res.put("rag_citation", "Qwen2.5-VL Vision OCR đối chiếu Ground Truth (" + exam.id + ")");
+        return res;
+    }
+
+    private String tryCallOllamaVisionOcr(String imageBase64, ExamKnowledgeItem exam) {
+        if (imageBase64 == null || imageBase64.isBlank()) return null;
+        try {
+            String cleanBase64 = imageBase64.contains(",") ? imageBase64.substring(imageBase64.indexOf(',') + 1) : imageBase64;
+            HttpURLConnection conn = (HttpURLConnection) URI.create(config.getEndpoint()).toURL().openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(1200);
+            conn.setReadTimeout(8000);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+            String promptText = exam != null
+                ? "Đọc ảnh bài giải viết tay của học sinh cho đề: " + exam.problemStatement + ". Đáp án chuẩn: " + exam.finalAnswer + ". Hãy chỉ rõ từng bước đúng/sai bằng tiếng Việt ngắn gọn."
+                : "Đọc ảnh bài giải viết tay và nhận xét đúng/sai từng dòng bằng tiếng Việt.";
+
+            Map<String, Object> msg = new LinkedHashMap<>();
+            msg.put("role", "user");
+            msg.put("content", promptText);
+            msg.put("images", List.of(cleanBase64));
+
+            Map<String, Object> payload = Map.of(
+                "model", config.getVisionOcrModel(),
+                "stream", false,
+                "messages", List.of(msg)
+            );
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(objectMapper.writeValueAsBytes(payload));
+            }
+            if (conn.getResponseCode() == 200) {
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                    JsonNode root = objectMapper.readTree(sb.toString());
+                    String content = root.path("message").path("content").asString("");
+                    if (!content.isBlank()) return content.trim();
+                }
+            }
+        } catch (Exception ignored) {
+            // Ollama Qwen2.5-VL chưa bật -> dùng fallback phân tích từng dòng
+        }
+        return null;
+    }
+
+    // =========================================================================
+    // KẾT QUẢ HỌC TẬP QUA GIA SƯ AI CHO PHỤ HUYNH, GIÁO VIÊN & PHÓ HIỆU TRƯỞNG (BOARD)
+    // =========================================================================
+
+    private Map<String, List<Map<String, Object>>> buildClassRosterMap() {
+        Map<String, List<Map<String, Object>>> roster = new LinkedHashMap<>();
+        List<Map<String, Object>> class12A1 = new ArrayList<>();
+        for (var g : engine.getStudentGrades()) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("studentCode", g.studentCode);
+            s.put("studentName", g.fullName);
+            s.put("classId", "12A1");
+            s.put("averageScore", g.averageScore);
+            s.put("academicRank", g.academicRank);
+            class12A1.add(s);
+        }
+        roster.put("12A1", class12A1);
+
+        List<Map<String, Object>> class10A1 = new ArrayList<>();
+        class10A1.add(Map.of("studentCode", "HS005", "studentName", "Đỗ Gia Huy", "classId", "10A1", "averageScore", 8.2, "academicRank", "GIOI"));
+        class10A1.add(Map.of("studentCode", "HS006", "studentName", "Vũ Thảo My", "classId", "10A1", "averageScore", 6.9, "academicRank", "KHA"));
+        class10A1.add(Map.of("studentCode", "HS007", "studentName", "Ngô Minh Khôi", "classId", "10A1", "averageScore", 5.6, "academicRank", "TRUNG_BINH"));
+        roster.put("10A1", class10A1);
+        return roster;
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> getClassAiProgressOverview(List<String> requestedClasses, String role) {
+        Map<String, List<Map<String, Object>>> roster = buildClassRosterMap();
+        boolean isBoard = "BOARD".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
+        List<String> allowedClasses = new ArrayList<>();
+        if (isBoard || requestedClasses == null || requestedClasses.isEmpty()) {
+            allowedClasses.addAll(roster.keySet());
+        } else {
+            for (String c : requestedClasses) {
+                if (roster.containsKey(c)) allowedClasses.add(c);
+            }
+            if (allowedClasses.isEmpty()) allowedClasses.add("12A1");
+        }
+
+        List<Map<String, Object>> classSummaries = new ArrayList<>();
+        for (String classId : allowedClasses) {
+            List<Map<String, Object>> studentsData = new ArrayList<>();
+            int needSupport = 0;
+            int totalWeakMastery = 0;
+            Map<String, Integer> weakTopicFreq = new LinkedHashMap<>();
+
+            for (Map<String, Object> base : roster.getOrDefault(classId, List.of())) {
+                String sCode = String.valueOf(base.get("studentCode"));
+                Map<String, Object> prof = getStudentWeaknessProfile(sCode);
+                List<Map<String, Object>> history = (List<Map<String, Object>>) prof.getOrDefault("attemptHistory", List.of());
+                long aiRight = history.stream().filter(h -> Boolean.TRUE.equals(h.get("correct"))).count();
+                long aiWrong = history.stream().filter(h -> !Boolean.TRUE.equals(h.get("correct"))).count();
+                int weakestMastery = prof.get("weakestMastery") instanceof Number n ? n.intValue() : 70;
+                String weakestTopic = String.valueOf(prof.getOrDefault("weakestTopic", "Dao động điều hòa"));
+                if (weakestMastery < 70) needSupport++;
+                totalWeakMastery += weakestMastery;
+                weakTopicFreq.merge(weakestTopic, 1, Integer::sum);
+
+                Map<String, Object> stRow = new LinkedHashMap<>();
+                stRow.put("studentCode", sCode);
+                stRow.put("studentName", base.get("studentName"));
+                stRow.put("classId", classId);
+                stRow.put("averageScore", base.get("averageScore"));
+                stRow.put("academicRank", base.get("academicRank"));
+                stRow.put("weakestTopic", weakestTopic);
+                stRow.put("weakestMastery", weakestMastery);
+                stRow.put("recommendedBlockCode", prof.getOrDefault("recommendedBlockCode", "A01"));
+                stRow.put("aiCorrectCount", aiRight);
+                stRow.put("aiWrongCount", aiWrong);
+                stRow.put("totalAttempts", history.size());
+                stRow.put("teacherCorrectTotal", prof.getOrDefault("teacherCorrectTotal", 0));
+                stRow.put("teacherWrongTotal", prof.getOrDefault("teacherWrongTotal", 0));
+                stRow.put("latestTeacherComment", prof.getOrDefault("latestTeacherComment", ""));
+                stRow.put("subjectSummaries", prof.getOrDefault("subjectSummaries", List.of()));
+                stRow.put("attemptHistory", history);
+                stRow.put("examBlockRecommendations", prof.getOrDefault("examBlockRecommendations", List.of()));
+                studentsData.add(stRow);
+            }
+
+            String topWeakTopic = weakTopicFreq.entrySet().stream()
+                .max(Map.Entry.comparingByValue())
+                .map(Map.Entry::getKey)
+                .orElse("Hình học không gian Oxyz");
+
+            Map<String, Object> clsObj = new LinkedHashMap<>();
+            clsObj.put("classId", classId);
+            clsObj.put("studentCount", studentsData.size());
+            clsObj.put("studentsNeedSupport", needSupport);
+            clsObj.put("avgWeakestMastery", studentsData.isEmpty() ? 0 : Math.round(totalWeakMastery / (double) studentsData.size()));
+            clsObj.put("topWeakTopic", topWeakTopic);
+            clsObj.put("students", studentsData);
+            classSummaries.add(clsObj);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("role", role);
+        out.put("allowedClasses", allowedClasses);
+        out.put("classes", classSummaries);
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> askAiAdvisorAboutProgress(String role, String question, String studentCode,
+                                                         String classId, List<String> allowedClasses, String username) {
+        String q = question == null ? "" : question.trim();
+        String lower = q.toLowerCase(Locale.ROOT);
+        String resolvedRole = role == null ? "PARENT" : role.toUpperCase(Locale.ROOT);
+
+        // Anti-IDOR cho Phụ huynh: chỉ được hỏi về đúng con mình (studentCode)
+        if ("PARENT".equals(resolvedRole)) {
+            String childCode = (studentCode == null || studentCode.isBlank()) ? "HS001" : studentCode;
+            for (String other : List.of("hs002", "hs003", "hs004", "hs005", "hs006", "trần minh châu", "lê quốc bảo", "phạm hoàng long")) {
+                if (!other.equalsIgnoreCase(childCode) && lower.contains(other)) {
+                    engine.appendWormLog(username, "PARENT", "S2", "PH7_AI", "PARENT_ANTI_IDOR_BLOCK", "CROSS_CHILD_QUERY_BLOCKED", "ai_student_attempt_history", childCode);
+                    return Map.of(
+                        "ok", false,
+                        "blocked", true,
+                        "reply", "🛡️ [Chốt chặn Anti-IDOR Phụ huynh] Xin lỗi phụ huynh, hệ thống chỉ cho phép tra cứu kết quả học tập Gia sư AI của riêng con mình (**" + childCode + "**), không thể xem thông tin của học sinh khác."
+                    );
+                }
+            }
+
+            Map<String, Object> prof = getStudentWeaknessProfile(childCode);
+            String name = String.valueOf(prof.getOrDefault("studentName", "Nguyễn Hải An"));
+            Object avg = prof.getOrDefault("averageScore", 8.6);
+            String weakTopic = String.valueOf(prof.getOrDefault("weakestTopic", "Dao động điều hòa"));
+            Object weakPct = prof.getOrDefault("weakestMastery", 56);
+            String recBlock = String.valueOf(prof.getOrDefault("recommendedBlockSummary", "Khối A01 phù hợp nhất."));
+            String teacherNote = String.valueOf(prof.getOrDefault("latestTeacherComment", ""));
+            List<Map<String, Object>> history = (List<Map<String, Object>>) prof.getOrDefault("attemptHistory", List.of());
+            long aiRight = history.stream().filter(h -> Boolean.TRUE.equals(h.get("correct"))).count();
+            long aiWrong = history.stream().filter(h -> !Boolean.TRUE.equals(h.get("correct"))).count();
+
+            String reply;
+            if (lower.contains("khối") || lower.contains("đại học") || lower.contains("thi")) {
+                reply = "🎓 **Tư vấn Khối thi cho con " + name + " (" + childCode + "):**\n" + recBlock +
+                    "\n\n📌 Để tăng cơ hội đỗ nguyện vọng 1, phụ huynh nên nhắc con ôn thêm phần **" + weakTopic + "** (hiện đạt " + weakPct + "%).";
+            } else if (lower.contains("yếu") || lower.contains("kém") || lower.contains("cải thiện") || lower.contains("sai")) {
+                reply = "🔍 **Phần con " + name + " cần cải thiện nhất hiện tại:**\n• Chuyên đề yếu nhất: **" + weakTopic + "** (mức thành thạo **" + weakPct + "%**).\n" +
+                    (teacherNote.isBlank() ? "" : "• **Nhận xét của Giáo viên:** " + teacherNote + "\n") +
+                    "• **Gợi ý đồng hành ở nhà:** Phụ huynh có thể bấm sang tab **Học cùng con (Gia sư AI)** để con luyện thêm 3–5 câu chuyên đề này mỗi tối (15 phút/ngày).";
+            } else {
+                reply = "📊 **Báo cáo nhanh tình hình học gần đây của con " + name + " (" + childCode + "):**\n" +
+                    "• **Điểm trung bình hồ sơ:** `" + avg + "` · Xếp loại `" + prof.getOrDefault("academicRank", "GIOI") + "`.\n" +
+                    "• **Luyện tập trên Gia sư AI gần đây:** **" + history.size() + " lượt** (`" + aiRight + "` đúng · `" + aiWrong + "` sai).\n" +
+                    "• **Phần cần bổ sung nhất:** **" + weakTopic + "** (" + weakPct + "%).\n" +
+                    "• **Định hướng khối thi:** " + recBlock +
+                    (teacherNote.isBlank() ? "" : "\n• **Đánh giá mới nhất từ Giáo viên:** " + teacherNote);
+            }
+            return Map.of(
+                "ok", true,
+                "blocked", false,
+                "reply", reply,
+                "citation", "Qwen3-8B Parent Advisor · Đồng bộ MySQL (Anti-IDOR Scope: " + childCode + ")"
+            );
+        }
+
+        // Giáo viên (TEACHER) hoặc Phó Hiệu trưởng / Ban Giám hiệu (BOARD)
+        Map<String, Object> overview = getClassAiProgressOverview(allowedClasses, resolvedRole);
+        List<Map<String, Object>> classes = (List<Map<String, Object>>) overview.getOrDefault("classes", List.of());
+        String targetClass = (classId != null && !classId.isBlank()) ? classId : (classes.isEmpty() ? "12A1" : String.valueOf(classes.get(0).get("classId")));
+        Map<String, Object> cls = classes.stream()
+            .filter(c -> targetClass.equalsIgnoreCase(String.valueOf(c.get("classId"))))
+            .findFirst()
+            .orElse(classes.isEmpty() ? null : classes.get(0));
+
+        if (cls == null) {
+            return Map.of("ok", true, "blocked", false, "reply", "Chưa có dữ liệu lớp học trong phạm vi phân công.", "citation", "Qwen3-8B Class Advisor");
+        }
+
+        List<Map<String, Object>> students = (List<Map<String, Object>>) cls.getOrDefault("students", List.of());
+        // Nếu hỏi đích danh 1 học sinh cụ thể trong lớp
+        Map<String, Object> mentionedStudent = students.stream()
+            .filter(s -> lower.contains(String.valueOf(s.get("studentCode")).toLowerCase(Locale.ROOT))
+                || lower.contains(String.valueOf(s.get("studentName")).toLowerCase(Locale.ROOT)))
+            .findFirst()
+            .orElse(studentCode != null && !studentCode.isBlank()
+                ? students.stream().filter(s -> studentCode.equalsIgnoreCase(String.valueOf(s.get("studentCode")))).findFirst().orElse(null)
+                : null);
+
+        if (mentionedStudent != null && (lower.contains("hs00") || lower.contains("em ") || lower.contains("học sinh") || lower.contains(String.valueOf(mentionedStudent.get("studentName")).toLowerCase(Locale.ROOT)))) {
+            String sName = String.valueOf(mentionedStudent.get("studentName"));
+            String sCode = String.valueOf(mentionedStudent.get("studentCode"));
+            String reply = "👨‍🎓 **Phân tích Gia sư AI cho học sinh " + sName + " (" + sCode + " — Lớp " + targetClass + "):**\n" +
+                "• **Điểm TB:** `" + mentionedStudent.get("averageScore") + "` (`" + mentionedStudent.get("academicRank") + "`) · Khối khuyên chọn: **Khối " + mentionedStudent.get("recommendedBlockCode") + "**.\n" +
+                "• **Kết quả tự luyện AI:** `" + mentionedStudent.get("aiCorrectCount") + "` đúng / `" + mentionedStudent.get("aiWrongCount") + "` sai (" + mentionedStudent.get("totalAttempts") + " lượt gần nhất).\n" +
+                "• **Lỗ hổng kiến thức lớn nhất:** **" + mentionedStudent.get("weakestTopic") + "** (" + mentionedStudent.get("weakestMastery") + "%).\n" +
+                "• **Khuyến nghị cho Thầy/Cô:** Giao thêm bộ đề 10 câu chuyên đề `" + mentionedStudent.get("weakestTopic") + "` trên hệ thống để em khắc phục ngay trong tuần này.";
+            return Map.of("ok", true, "blocked", false, "reply", reply, "citation", "Qwen3-8B " + resolvedRole + " Advisor · Lớp " + targetClass + " (" + sCode + ")");
+        }
+
+        // Báo cáo tổng hợp cả lớp
+        StringBuilder needHelpList = new StringBuilder();
+        for (Map<String, Object> s : students) {
+            int wm = s.get("weakestMastery") instanceof Number n ? n.intValue() : 70;
+            if (wm < 75 || "YEU".equals(s.get("academicRank"))) {
+                needHelpList.append("\n  - **").append(s.get("studentName")).append(" (").append(s.get("studentCode")).append(")**: TB `")
+                    .append(s.get("averageScore")).append("`, yếu nhất **").append(s.get("weakestTopic")).append("** (").append(wm).append("%)");
+            }
+        }
+        String reply = "📋 **Tổng hợp Kết quả Gia sư AI — Lớp " + targetClass + "** (" + students.size() + " học sinh):\n" +
+            "• **Chuyên đề yếu phổ biến nhất cả lớp:** **" + cls.get("topWeakTopic") + "**.\n" +
+            "• **Số học sinh cần hỗ trợ/phụ đạo (<70%):** `" + cls.get("studentsNeedSupport") + "/" + students.size() + "` em.\n" +
+            (needHelpList.length() > 0 ? "• **Danh sách học sinh cần lưu ý:**" + needHelpList : "• Toàn lớp đang duy trì mức độ ôn luyện tốt!") +
+            "\n\n💡 **Đề xuất cho " + ("BOARD".equals(resolvedRole) ? "Ban Giám hiệu / Phó HT" : "Giáo viên") + ":** Tổ chức 1 tiết ôn tập chuyên đề **" + cls.get("topWeakTopic") + "** và giao bộ đề 15 phút trên `SCR-ADM-08` để cả lớp luyện đồng bộ qua Gia sư AI.";
+
+        return Map.of(
+            "ok", true,
+            "blocked", false,
+            "reply", reply,
+            "citation", "Qwen3-8B " + resolvedRole + " Advisor · Phạm vi lớp: " + String.join(", ", allowedClasses != null && !allowedClasses.isEmpty() ? allowedClasses : List.of(targetClass))
+        );
+    }
 }

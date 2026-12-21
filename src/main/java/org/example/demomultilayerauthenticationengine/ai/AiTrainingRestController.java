@@ -18,14 +18,19 @@ public class AiTrainingRestController {
 
     @GetMapping("/config")
     public Map<String, Object> getConfig() {
-        return Map.of(
-            "config", aiService.getConfig(),
-            "ollama_health", aiService.checkOllamaHealth(),
-            "datasets_count", aiService.getDatasets().size(),
-            "models", aiService.getModels(),
-            "exam_items", aiService.getExamItems(),
-            "rlhf_samples_count", aiService.getRlhfSamples().size()
-        );
+        Map<String, Object> res = new java.util.LinkedHashMap<>();
+        res.put("config", aiService.getConfig());
+        res.put("ollama_health", aiService.checkOllamaHealth());
+        res.put("runtime_status", aiService.getRuntimeStatus());
+        res.put("rag_status", aiService.getRagStatus());
+        res.put("datasets_count", aiService.getDatasets().size());
+        res.put("models", aiService.getModels());
+        res.put("benchmarks", aiService.getBenchmarkReports());
+        res.put("training_jobs", aiService.getTrainingJobs());
+        res.put("dpo_pairs", aiService.getDpoPairs());
+        res.put("exam_items", aiService.getExamItems());
+        res.put("rlhf_samples_count", aiService.getRlhfSamples().size());
+        return res;
     }
 
     @GetMapping("/exams")
@@ -247,6 +252,153 @@ public class AiTrainingRestController {
             String.valueOf(body.getOrDefault("prompt", "")),
             String.valueOf(body.getOrDefault("corrected_response", "")),
             Boolean.TRUE.equals(body.get("useful"))
+        );
+    }
+
+    // === CẢI TIẾN 1: RAG Hybrid Vector Index (BAAI/bge-m3) ===
+    @GetMapping("/rag/search")
+    public Map<String, Object> ragSearch(@RequestParam String q,
+                                         @RequestParam(defaultValue = "ALL") String subject,
+                                         @RequestParam(defaultValue = "4") int topK) {
+        return Map.of(
+            "query", q,
+            "status", aiService.getRagStatus(),
+            "hits", aiService.searchRag(q, subject, topK)
+        );
+    }
+
+    @PostMapping("/rag/reindex")
+    public Map<String, Object> ragReindex() {
+        return aiService.reindexRag();
+    }
+
+    // === CẢI TIẾN 2: Async Training Job Queue + Loss Curve + Cancel/Retry ===
+    @GetMapping("/training/jobs")
+    public Map<String, Object> listTrainingJobs() {
+        return Map.of(
+            "jobs", aiService.getTrainingJobs(),
+            "models", aiService.getModels(),
+            "benchmarks", aiService.getBenchmarkReports()
+        );
+    }
+
+    @PostMapping("/training/jobs")
+    public AiTrainingService.TrainingJobDto enqueueTrainingJob(@RequestBody Map<String, Object> body) {
+        return aiService.enqueueAsyncTrainingJob(
+            String.valueOf(body.getOrDefault("dataset_id", "DS-2026-HK1-001")),
+            String.valueOf(body.getOrDefault("target_agent_type", "ALL_AGENTS")),
+            String.valueOf(body.getOrDefault("base_model", "Qwen/Qwen3-8B (qwen3:8b)")),
+            ((Number) body.getOrDefault("lora_rank", 16)).intValue(),
+            ((Number) body.getOrDefault("epochs", 3)).intValue(),
+            String.valueOf(body.getOrDefault("maker_id", "11111111-2222-3333-4444-555555555501")),
+            String.valueOf(body.getOrDefault("maker_username", "admin_root"))
+        );
+    }
+
+    @PostMapping("/training/jobs/{jobId}/cancel")
+    public ResponseEntity<Object> cancelTrainingJob(@PathVariable String jobId) {
+        var job = aiService.cancelTrainingJob(jobId);
+        return job == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(job);
+    }
+
+    @PostMapping("/training/jobs/{jobId}/retry")
+    public ResponseEntity<Object> retryTrainingJob(@PathVariable String jobId, @RequestBody(required = false) Map<String, Object> body) {
+        String makerId = body != null ? String.valueOf(body.getOrDefault("maker_id", "11111111-2222-3333-4444-555555555501")) : "11111111-2222-3333-4444-555555555501";
+        String makerUsername = body != null ? String.valueOf(body.getOrDefault("maker_username", "admin_root")) : "admin_root";
+        var job = aiService.retryTrainingJob(jobId, makerId, makerUsername);
+        return job == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(job);
+    }
+
+    // === CẢI TIẾN 3: Golden Eval Benchmark & Regression Gate ===
+    @PostMapping("/models/{modelId}/benchmark")
+    public ResponseEntity<Object> runModelBenchmark(@PathVariable String modelId,
+                                                    @RequestBody(required = false) Map<String, Object> body) {
+        boolean simReg = body != null && Boolean.TRUE.equals(body.get("simulate_regression"));
+        var report = aiService.runGoldenBenchmark(modelId, simReg);
+        return report == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(report);
+    }
+
+    // === CẢI TIẾN 4: RLHF / DPO Preference Pairs Pipeline ===
+    @GetMapping("/dpo/pairs")
+    public Map<String, Object> listDpoPairs() {
+        return Map.of("pairs", aiService.getDpoPairs(), "count", aiService.getDpoPairs().size());
+    }
+
+    @PostMapping("/dpo/pairs")
+    public ResponseEntity<Object> addDpoPair(@RequestBody Map<String, String> body) {
+        String actorRole = body.getOrDefault("actor_role", "ADMIN").toUpperCase(java.util.Locale.ROOT);
+        if (!"ADMIN".equals(actorRole) && !"BOARD".equals(actorRole)) {
+            return ResponseEntity.status(403).body(Map.of(
+                "ok", false,
+                "error_code", "MANAGEMENT_ROLE_REQUIRED",
+                "detail", "Chỉ tài khoản có quyền Quản lý (Admin / Ban Giám hiệu) mới được thêm hoặc chỉnh sửa cặp dữ liệu DPO!"
+            ));
+        }
+        return ResponseEntity.ok(aiService.addDpoPair(
+            body.getOrDefault("subject", "Toán 12"),
+            body.getOrDefault("teacher_name", "Quản lý AI (Admin / BGH)"),
+            body.getOrDefault("prompt", ""),
+            body.getOrDefault("rejected_ai_response", ""),
+            body.getOrDefault("chosen_teacher_response", "")
+        ));
+    }
+
+    @GetMapping(value = "/dpo/export-jsonl", produces = "application/x-ndjson;charset=UTF-8")
+    public String exportDpoJsonl() {
+        return aiService.exportDpoJsonl();
+    }
+
+    // === CẢI TIẾN 5: Inference Engine Switcher (Ollama / vLLM) & Multimodal Handwriting OCR (Qwen2.5-VL) ===
+    @GetMapping("/runtime/engine")
+    public Map<String, Object> getRuntimeEngine() {
+        return aiService.getRuntimeStatus();
+    }
+
+    @PostMapping("/runtime/engine")
+    public Map<String, Object> switchRuntimeEngine(@RequestBody Map<String, String> body) {
+        return aiService.switchInferenceEngine(
+            body.getOrDefault("engine", "ollama"),
+            body.getOrDefault("vllm_endpoint", "")
+        );
+    }
+
+    @PostMapping("/tutor/grade-handwriting")
+    public Map<String, Object> gradeHandwriting(@RequestBody Map<String, String> body) {
+        return aiService.gradeHandwrittenSolution(
+            body.getOrDefault("active_exam_id", ""),
+            body.getOrDefault("file_name", "bai-giai-viet-tay.jpg"),
+            body.getOrDefault("image_base64", ""),
+            body.getOrDefault("student_note", ""),
+            body.getOrDefault("username", "hs_nguyen_an_12a1"),
+            body.getOrDefault("student_code", "HS001")
+        );
+    }
+
+    // === KẾT QUẢ HỌC TẬP QUA GIA SƯ AI CHO PHỤ HUYNH, GIÁO VIÊN & PHÓ HIỆU TRƯỞNG ===
+    @GetMapping("/tutor/class-overview")
+    public Map<String, Object> getClassAiOverview(
+        @RequestParam(defaultValue = "TEACHER") String role,
+        @RequestParam(required = false) String classes
+    ) {
+        List<String> classList = (classes != null && !classes.isBlank())
+            ? java.util.Arrays.stream(classes.split(",")).map(String::trim).filter(s -> !s.isBlank()).toList()
+            : List.of();
+        return aiService.getClassAiProgressOverview(classList, role);
+    }
+
+    @PostMapping("/tutor/advisor-ask")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> askAdvisor(@RequestBody Map<String, Object> body) {
+        List<String> allowedClasses = body.get("allowed_classes") instanceof List<?> l
+            ? l.stream().map(String::valueOf).toList()
+            : List.of();
+        return aiService.askAiAdvisorAboutProgress(
+            String.valueOf(body.getOrDefault("role", "PARENT")),
+            String.valueOf(body.getOrDefault("question", "")),
+            String.valueOf(body.getOrDefault("student_code", "HS001")),
+            String.valueOf(body.getOrDefault("class_id", "12A1")),
+            allowedClasses,
+            String.valueOf(body.getOrDefault("username", "ph_nguyen_van_hai"))
         );
     }
 }

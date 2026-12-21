@@ -4,6 +4,7 @@ import {
   Award,
   BookOpen,
   Bot,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -219,6 +220,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
   const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const handwritingInputRef = useRef<HTMLInputElement | null>(null);
 
   const [messages, setMessages] = useState<ChatMsg[]>(
     Array.isArray(savedTutor?.messages) && savedTutor.messages.length > 0
@@ -298,6 +300,13 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages]);
+
+  // Tự động đồng bộ môn đang học cho thanh Gợi ý nhanh & dropdown khi đổi bài / đổi bộ đề
+  useEffect(() => {
+    if (activeExam?.subject) {
+      setSubject(activeExam.subject);
+    }
+  }, [activeExam?.subject]);
 
   const currentSetQuestions = allBankQuestions
     .filter((q) => q.examSetId === selectedSetId)
@@ -675,6 +684,60 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
     );
   };
 
+  // Cải tiến 5: Gửi ảnh bài giải viết tay cho Qwen2.5-VL Vision OCR chấm từng dòng
+  const handleUploadHandwriting = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = typeof reader.result === 'string' ? reader.result : '';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `u-img-${Date.now()}`,
+          role: 'user',
+          text: `📷 Đã gửi ảnh bài giải viết tay: **${file.name}**${activeExam ? ` (Bài ${activeExam.id})` : ''}`,
+        },
+      ]);
+      setLoading(true);
+      try {
+        const res = await fetch('/api/v1/ai/tutor/grade-handwriting', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            active_exam_id: activeExam?.id || '',
+            file_name: file.name,
+            image_base64: base64.slice(0, 60000),
+            student_note: prompt.trim(),
+            username: session.username,
+            student_code: studentCode,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `a-img-${Date.now()}`,
+              role: 'assistant',
+              text: data.reply,
+              citation: data.rag_citation,
+            },
+          ]);
+        }
+      } catch {
+        setMessages((prev) => [
+          ...prev,
+          { id: `a-err-${Date.now()}`, role: 'assistant', text: 'Không gửi được ảnh tới Qwen2.5-VL. Kiểm tra lại Backend (cổng 18080) nhé!' },
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   return (
     <div className="space-y-4">
       {/* 1. Thẻ Tiến trình Cá nhân hóa — Đồng bộ Hồ sơ Học sinh + Bài thi Giáo viên giao + Luyện AI */}
@@ -786,7 +849,11 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
                   <button
                     key={subj.subject}
                     type="button"
-                    onClick={() => setExpandedSubject(isOpen ? null : subj.subject)}
+                    onClick={() => {
+                      const next = isOpen ? null : subj.subject;
+                      setExpandedSubject(next);
+                      if (next) setSubject(next);
+                    }}
                     className={`rounded-lg border p-3 text-left transition-all ${
                       isOpen
                         ? 'border-[#2563EB] bg-blue-50/60 ring-1 ring-[#2563EB]'
@@ -983,6 +1050,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
                       value={setSubjectFilter}
                       onChange={(e) => {
                         setSetSubjectFilter(e.target.value);
+                        if (e.target.value !== 'ALL') setSubject(e.target.value);
                         setSetPage(1);
                       }}
                       className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700"
@@ -1503,6 +1571,23 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
           </div>
 
           <form onSubmit={handleSend} className="mt-3 flex gap-2">
+            <input
+              ref={handwritingInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleUploadHandwriting}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handwritingInputRef.current?.click()}
+              title="Tải ảnh bài giải viết tay để Qwen2.5-VL đọc và chỉ lỗi sai từng dòng"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 disabled:opacity-60"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              Ảnh bài giải (VL)
+            </button>
             <input
               type="text"
               value={prompt}

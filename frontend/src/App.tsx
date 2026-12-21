@@ -46,6 +46,7 @@ import { StudentWorkspace } from './workspaces/student/StudentWorkspace';
 import { AiTrainingCenterView } from './workspaces/ai/AiTrainingCenterView';
 import { ExamBankPageView } from './workspaces/ai/ExamBankPageView';
 import { AiTutorView } from './workspaces/ai/AiTutorView';
+import { AiLearningProgressInsightsView } from './workspaces/ai/AiLearningProgressInsightsView';
 
 const INITIAL_STUDENTS: StudentGradeRow[] = [
   {
@@ -1168,6 +1169,22 @@ export const App: React.FC = () => {
 
                 {activeScreen === 'SCR-STU-07' && <AiTutorView session={session} />}
 
+                {activeScreen === 'SCR-STU-08' && (
+                  <AiLearningProgressInsightsView
+                    session={session}
+                    viewerRole="PARENT"
+                    onOpenStudyWithChild={() => navigateToScreen('SCR-STU-07')}
+                  />
+                )}
+
+                {activeScreen === 'SCR-TCH-07' && (
+                  <AiLearningProgressInsightsView session={session} viewerRole="TEACHER" />
+                )}
+
+                {activeScreen === 'SCR-BRD-07' && (
+                  <AiLearningProgressInsightsView session={session} viewerRole="BOARD" />
+                )}
+
                 {currentScreenDef.zone === 'ADMIN' && activeScreen !== 'SCR-ADM-07' && activeScreen !== 'SCR-ADM-08' && (
                   <AdminWorkspace
                     activeScreen={activeScreen}
@@ -1178,7 +1195,7 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'BOARD' && (
+                {currentScreenDef.zone === 'BOARD' && activeScreen !== 'SCR-BRD-07' && (
                   <BoardWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1189,7 +1206,7 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'TEACHER' && (
+                {currentScreenDef.zone === 'TEACHER' && activeScreen !== 'SCR-TCH-07' && (
                   <TeacherWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1205,7 +1222,7 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'STUDENT' && activeScreen !== 'SCR-STU-07' && (
+                {currentScreenDef.zone === 'STUDENT' && activeScreen !== 'SCR-STU-07' && activeScreen !== 'SCR-STU-08' && (
                   <StudentWorkspace
                     activeScreen={activeScreen}
                     session={session}

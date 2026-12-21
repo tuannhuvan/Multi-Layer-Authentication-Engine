@@ -7,11 +7,13 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "ai.qwen")
 public class Qwen3ConfigProperties {
     private String provider = "ollama";
+    private String inferenceEngine = "ollama"; // ollama | vllm
     private String endpoint = "http://localhost:11434/api/chat";
+    private String vllmEndpoint = "http://127.0.0.1:8000/v1/chat/completions";
     private String model = "qwen3:8b";
     private String baseModelId = "Qwen/Qwen3-8B";
     private String embeddingModel = "BAAI/bge-m3";
-    private String visionOcrModel = "Qwen2-VL-7B-Instruct";
+    private String visionOcrModel = "qwen2.5vl:7b";
     private String secopsModel = "IsolationForest-v1.4";
     private int loraRank = 16;
     private int loraAlpha = 32;
@@ -21,8 +23,12 @@ public class Qwen3ConfigProperties {
 
     public String getProvider() { return provider; }
     public void setProvider(String provider) { this.provider = provider; }
+    public String getInferenceEngine() { return inferenceEngine; }
+    public void setInferenceEngine(String inferenceEngine) { this.inferenceEngine = inferenceEngine; }
     public String getEndpoint() { return endpoint; }
     public void setEndpoint(String endpoint) { this.endpoint = endpoint; }
+    public String getVllmEndpoint() { return vllmEndpoint; }
+    public void setVllmEndpoint(String vllmEndpoint) { this.vllmEndpoint = vllmEndpoint; }
     public String getModel() { return model; }
     public void setModel(String model) { this.model = model; }
     public String getBaseModelId() { return baseModelId; }

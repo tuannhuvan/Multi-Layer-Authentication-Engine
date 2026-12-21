@@ -30,19 +30,22 @@ export type ScreenCode =
   | 'SCR-BRD-04'
   | 'SCR-BRD-05'
   | 'SCR-BRD-06'
+  | 'SCR-BRD-07'
   | 'SCR-TCH-01'
   | 'SCR-TCH-02'
   | 'SCR-TCH-03'
   | 'SCR-TCH-04'
   | 'SCR-TCH-05'
   | 'SCR-TCH-06'
+  | 'SCR-TCH-07'
   | 'SCR-STU-01'
   | 'SCR-STU-02'
   | 'SCR-STU-03'
   | 'SCR-STU-04'
   | 'SCR-STU-05'
   | 'SCR-STU-06'
-  | 'SCR-STU-07';
+  | 'SCR-STU-07'
+  | 'SCR-STU-08';
 
 export interface ScreenDefinition {
   code: ScreenCode;
@@ -261,6 +264,17 @@ export const MASTER_SITEMAP_28: ScreenDefinition[] = [
     requiredAcr: 'S2',
     securityNote: 'Xuất gói XML/JSON chuẩn hóa đồng bộ CSDL Ngành Bộ/Sở GD&ĐT',
   },
+  {
+    code: 'SCR-BRD-07',
+    route: '/board/ai-learning-insights',
+    title: 'Báo Cáo Kết Quả Học Tập Qua Gia Sư AI Toàn Trường & Hỏi AI (Qwen3-8B)',
+    shortTitle: 'Kết quả Gia sư AI (Toàn trường)',
+    zone: 'BOARD',
+    useCases: 'UC-26, UC-BRD-17',
+    tables: 'ai_student_attempt_history, exam_grades, ai_exam_knowledge_items',
+    requiredAcr: 'S2',
+    securityNote: 'Ban Giám hiệu / Phó Hiệu trưởng theo dõi tiến độ ôn luyện Gia sư AI mọi lớp',
+  },
 
   // PHÂN KHU 3: GIÁO VIÊN - TEACHER (6 TRANG)
   {
@@ -329,6 +343,17 @@ export const MASTER_SITEMAP_28: ScreenDefinition[] = [
     tables: 'conduct_And_contact_books, teacher_student_qa',
     requiredAcr: 'S2',
     securityNote: 'Phát hành Sổ liên lạc PDF hàng loạt qua SMS Brandname / Zalo ZNS',
+  },
+  {
+    code: 'SCR-TCH-07',
+    route: '/teacher/ai-class-progress',
+    title: 'Kết Quả Học Tập Qua Gia Sư AI Theo Các Lớp Đang Giảng Dạy & Hỏi AI',
+    shortTitle: 'Kết quả Gia sư AI (Lớp dạy)',
+    zone: 'TEACHER',
+    useCases: 'UC-26, UC-TCH-16',
+    tables: 'ai_student_attempt_history, exam_grades, teaching_assignments',
+    requiredAcr: 'S2',
+    securityNote: 'Anti-IDOR: Chỉ hiển thị học sinh thuộc các lớp giáo viên đang giảng dạy',
   },
 
   // PHÂN KHU 4: HỌC SINH - STUDENT (6 TRANG)
@@ -408,6 +433,17 @@ export const MASTER_SITEMAP_28: ScreenDefinition[] = [
     tables: 'ai_knowledge_chunks, ai_agent_interaction_logs, exam_grades',
     requiredAcr: 'S1',
     securityNote: 'AI Anti-IDOR Guardrail khóa cứng theo token.sub & lớp; RAG BAAI/bge-m3',
+  },
+  {
+    code: 'SCR-STU-08',
+    route: '/student/parent-ai-progress',
+    title: 'Phụ Huynh Theo Dõi Kết Quả Gia Sư AI & Hỏi AI Về Tình Hình Học Của Con',
+    shortTitle: 'Phụ huynh & Hỏi AI về con',
+    zone: 'STUDENT',
+    useCases: 'UC-26, UC-PAR-01',
+    tables: 'ai_student_attempt_history, exam_grades, conduct_And_contact_books',
+    requiredAcr: 'S1',
+    securityNote: 'Anti-IDOR Phụ huynh: Chỉ tra cứu và hỏi AI về đúng mã học sinh của con mình',
   },
 ];
 
