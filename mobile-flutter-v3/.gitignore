@@ -1,0 +1,13 @@
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+artifacts/
+coverage/
+android/local.properties
+android/.gradle/
+*.jks
+*.keystore
+reports/
+
+__pycache__/

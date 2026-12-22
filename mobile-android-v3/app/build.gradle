@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'vn.edu.authshield.mobilev3'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'vn.edu.authshield.mobilev3.signingstaging'
+  minSdk 26
+  targetSdk 35
+  versionCode 2
+  versionName '4.0.0-signing-staging'
+  testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+  buildConfigField 'String', 'API_BASE_URL', '"' + (project.findProperty('apiBaseUrl') ?: 'http://10.0.2.2:18096') + '"'
+ }
+ buildFeatures { buildConfig true }
+ sourceSets { test.resources.srcDir 'src/main/assets' }
+ signingConfigs {
+  staging {
+   def privateStore = System.getenv('AUTHSHIELD_ANDROID_KEYSTORE')
+   if (privateStore) {
+    storeFile file(privateStore)
+    storeType 'PKCS12'
+    storePassword System.getenv('AUTHSHIELD_ANDROID_STORE_PASSWORD')
+    keyAlias 'authshield-native-sm-staging'
+    keyPassword System.getenv('AUTHSHIELD_ANDROID_STORE_PASSWORD')
+   }
+  }
+ }
+ buildTypes {
+  debug { signingConfig signingConfigs.staging }
+  release { signingConfig signingConfigs.staging; minifyEnabled false }
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ testOptions { unitTests.returnDefaultValues = true }
+ lint { abortOnError true; checkReleaseBuilds true }
+}
+tasks.withType(Test).configureEach { maxHeapSize = '160m' }
+dependencies {
+ implementation 'com.squareup.okhttp3:okhttp:4.12.1'
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.json:json:20240303'
+ testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.1'
+ androidTestImplementation 'androidx.test:runner:1.6.2'
+ androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
+dependencyLocking { lockAllConfigurations() }

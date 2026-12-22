@@ -1,0 +1,17 @@
+name: authshield_lms_v3
+description: Isolated staged LMS mobile client with server sessions and scoped data.
+publish_to: none
+version: 3.0.0+1
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: 1.14.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

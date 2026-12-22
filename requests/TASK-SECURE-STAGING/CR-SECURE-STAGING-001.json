@@ -1,0 +1,18 @@
+{
+  "request_id": "CR-SECURE-STAGING-001",
+  "task_id": "TASK-SECURE-STAGING",
+  "type": "API_CONTRACT_CHANGE",
+  "target_owner": "Architect",
+  "baseline": "API-002",
+  "reference": "api/staging-openapi.json; secure-app/src/main/java/vn/edu/authshield/secure",
+  "problem": "Baseline API-002 mô tả contract mock; cần contract bổ sung phản ánh xác thực thật, session admin/user độc lập, quyền do server quyết định, TOTP 60 giây và Qwen3 backend. Người dùng đã yêu cầu chỉ thêm source và bảo toàn dữ liệu/code cũ.",
+  "evidence": [
+    "Yêu cầu người dùng trong phiên: sửa xác thực/phân quyền trên staging, một DB, admin riêng cấp TOTP 60 giây, mật khẩu cố định, Qwen3; chưa thay bản đang chạy.",
+    "secure-app/src/main/java/vn/edu/authshield/secure/AuthController.java",
+    "secure-app/src/main/java/vn/edu/authshield/secure/GradeController.java",
+    "secure-app/src/main/java/vn/edu/authshield/secure/ai/QwenController.java",
+    "api/openapi.yaml được giữ nguyên; không sửa .pipeline/baseline-manifest.json."
+  ],
+  "proposed_action": "Bổ sung api/staging-openapi.json OpenAPI 3.1 như contract nháp của secure-app dưới phạm vi người dùng đã cho phép. Giữ nguyên baseline API-002 và source trước đây; không tự niêm phong baseline mới, không ghi PASS, không coi đây là phê duyệt phát hành. Chạy kiểm tra contract độc lập trước khi niêm phong hoặc tích hợp chính thức. Release vẫn chưa được phê duyệt.",
+  "blocked_tasks": []
+}
