@@ -1,0 +1,9 @@
+{
+  "version": "v0.40.25",
+  "asset": "ollama-windows-amd64.zip",
+  "downloadUrl": "https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-windows-amd64.zip",
+  "checksumSource": "https://github.com/ollama/ollama/releases/download/v0.40.25/sha256sum.txt",
+  "expectedSha256": "200af8fb0c11526e1f35fff6302edd18908e571da77d30a228eeed49a73b0ec1",
+  "model": "qwen3:0.6b",
+  "note": "Pinned official release metadata. This file is not evidence that any local archive, model download or running model was verified. Check the actual local file before extraction."
+}

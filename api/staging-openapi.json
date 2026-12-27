@@ -1,0 +1,1978 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AuthShield Secure Staging API — additive draft",
+    "version": "3.0.0-staging",
+    "description": "Contract bổ sung cho secure-app, không thay api/openapi.yaml baseline API-002. Chỉ staging; chưa có duyệt release. Một DB authshield_staging lưu tài khoản, phân quyền, TOTP mã hóa, điểm, audit và session. Legacy mock endpoints không được bật trong secure-app. Không mô tả toàn bộ chức năng mobile cũ là đã được chuyển đổi hoặc đã bảo mật."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18081",
+      "description": "Loopback staging; không thay phiên bản đang chạy."
+    }
+  ],
+  "paths": {
+    "/api/v2/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Tình trạng backend staging",
+        "description": "Không xác nhận tình trạng DB/payment/IdP hoặc chứng minh an toàn hệ thống.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/auth/csrf": {
+      "get": {
+        "operationId": "authCsrf",
+        "summary": "Lấy CSRF cho phiên người dùng",
+        "description": "Tạo/lấy anonymous session ở cookie riêng của cổng. Lấy lại token sau đăng nhập hoặc đăng xuất. Trả token XOR được bảo vệ; không ghi token vào URL hoặc log.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Csrf"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/auth/me": {
+      "get": {
+        "operationId": "authMe",
+        "summary": "Thông tin phiên người dùng",
+        "description": "Danh tính, role và phạm vi từ DB. Cổng admin không sử dụng cookie người dùng; cổng người dùng không sử dụng cookie admin.",
+        "security": [
+          {
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/auth/logout": {
+      "post": {
+        "operationId": "authLogout",
+        "summary": "Hủy phiên người dùng",
+        "description": "Vô hiệu hóa đúng phiên của cổng và ghi audit; không hủy phiên độc lập ở cổng còn lại.",
+        "security": [
+          {
+            "UserSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/admin/csrf": {
+      "get": {
+        "operationId": "adminCsrf",
+        "summary": "Lấy CSRF cho phiên admin",
+        "description": "Tạo/lấy anonymous session ở cookie riêng của cổng. Lấy lại token sau đăng nhập hoặc đăng xuất. Trả token XOR được bảo vệ; không ghi token vào URL hoặc log.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Csrf"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/admin/me": {
+      "get": {
+        "operationId": "adminMe",
+        "summary": "Thông tin phiên admin",
+        "description": "Danh tính, role và phạm vi từ DB. Cổng admin không sử dụng cookie người dùng; cổng người dùng không sử dụng cookie admin.",
+        "security": [
+          {
+            "AdminSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/admin/logout": {
+      "post": {
+        "operationId": "adminLogout",
+        "summary": "Hủy phiên admin",
+        "description": "Vô hiệu hóa đúng phiên của cổng và ghi audit; không hủy phiên độc lập ở cổng còn lại.",
+        "security": [
+          {
+            "AdminSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/auth/login": {
+      "post": {
+        "operationId": "userLogin",
+        "summary": "Đăng nhập bằng mật khẩu cố định và TOTP do admin cấp",
+        "description": "Chỉ tài khoản học đường. Mật khẩu được kiểm tra BCrypt ở server, không tạo mật khẩu ngẫu nhiên khi đăng nhập. TOTP 6 số theo chu kỳ 60 giây, phải được admin cấp trong chính chu kỳ hiện tại, chống dùng lại. Thành công xoay session ID, xóa CSRF cũ; lấy lại CSRF trước lần ghi tiếp theo. Không cấp S3.",
+        "security": [
+          {
+            "UserSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Tài khoản tạm khóa sau các lần đăng nhập thất bại.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn yêu cầu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserLogin"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/admin/login": {
+      "post": {
+        "operationId": "adminLogin",
+        "summary": "Đăng nhập admin tại cổng riêng",
+        "description": "Chỉ tài khoản admin với mật khẩu cố định đã được cấu hình. Không nhận TOTP người dùng để giả lập chứng thư số. Cookie ADMIN độc lập; có thể đồng thời giữ phiên USER trong cùng trình duyệt.",
+        "security": [
+          {
+            "AdminSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Tài khoản tạm khóa sau các lần đăng nhập thất bại.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn yêu cầu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLogin"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/admin/accounts": {
+      "get": {
+        "operationId": "adminAccounts",
+        "summary": "Danh sách tài khoản học đường",
+        "description": "Chỉ admin. Không trả password_hash, khóa bí mật MFA hoặc tài khoản admin.",
+        "security": [
+          {
+            "AdminSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/admin/audit": {
+      "get": {
+        "operationId": "adminAudit",
+        "summary": "Nhật ký gần nhất",
+        "description": "Tối đa 200 sự kiện mới nhất. Không trả mã TOTP, mật khẩu hoặc nội dung câu hỏi AI. Không tuyên bố đây là kho WORM hoặc audit có chứng thư số.",
+        "security": [
+          {
+            "AdminSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Audit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/admin/totp/{username}": {
+      "post": {
+        "operationId": "adminIssueTotp",
+        "summary": "Admin lấy TOTP cho tài khoản học đường",
+        "description": "Chỉ admin; không cấp cho tài khoản admin hoặc tài khoản vô hiệu hóa. Tối đa 10 lần cấp/admin/chu kỳ phút. Mỗi lần cấp ghi audit. periodSeconds=60; validUntil là cuối chu kỳ server, không phải 60 giây mới tính từ lúc lấy. Không trả secret, không reset mật khẩu hay enrollment cũ.",
+        "security": [
+          {
+            "AdminSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpIssue"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản/đối tượng được yêu cầu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn yêu cầu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ]
+      }
+    },
+    "/api/v2/grades": {
+      "get": {
+        "operationId": "listGrades",
+        "summary": "Điểm thuộc phạm vi giáo viên hoặc ban giám hiệu",
+        "description": "Giáo viên chỉ được xem lớp được phân công; ban giám hiệu được xem phạm vi toàn trường. Admin bị tách khỏi dữ liệu điểm. Không lấy quyền từ X-Assigned-Classes, X-Workspace-Context hoặc X-Auth-ACR.",
+        "security": [
+          {
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grades"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 30
+            }
+          }
+        ]
+      }
+    },
+    "/api/v2/student/portal": {
+      "get": {
+        "operationId": "studentPortal",
+        "summary": "Điểm của học sinh được liên kết tại server",
+        "description": "Chỉ học sinh/phụ huynh. Phạm vi lấy từ student_links trong DB; không có tham số chọn học sinh khác. Header/mã học sinh do client gửi không cấp thêm quyền.",
+        "security": [
+          {
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentGrades"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/classes/{classId}/grades/{studentCode}": {
+      "put": {
+        "operationId": "updateGrade",
+        "summary": "Giáo viên cập nhật điểm trong lớp được phân công",
+        "description": "Chỉ ROLE_TEACHER, đúng phân công server và trạng thái DRAFT. LOCKED_S3, UNLOCKED_FOR_EDIT hoặc bất kỳ trạng thái khác đều chỉ đọc, trả 409 cho đến khi có quy trình mở khóa đáng tin cậy được hiện thực. Điểm DECIMAL 0..10, tối đa 2 số lẻ. Kiểm version và cập nhật transaction; trả 409 nếu version cũ hoặc trạng thái không cho sửa. Không cho admin/board-only/student/parent chỉnh sửa. Thành công tăng version và ghi audit.",
+        "security": [
+          {
+            "UserSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản/đối tượng được yêu cầu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Dữ liệu bị khóa hoặc version đã thay đổi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeUpdate"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 30
+            }
+          },
+          {
+            "name": "studentCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 30
+            }
+          }
+        ]
+      }
+    },
+    "/api/v2/ai/chat": {
+      "post": {
+        "operationId": "qwenChat",
+        "summary": "Gửi câu hỏi học tập đến Qwen3 qua backend",
+        "description": "Chỉ người dùng đã xác thực, không dành cho ROLE_ADMIN. Backend gọi Ollama với model cấu hình mặc định qwen3:0.6b; không cấp quyền, chạy tool, đọc DB hay đổi điểm theo câu trả lời AI. Tối thiểu 3 giây giữa yêu cầu cùng user và tối đa 2 yêu cầu đồng thời/backend instance. Không ghi prompt/response vào audit. Model hoặc upstream không sẵn sàng trả lỗi, không có fallback thành công.",
+        "security": [
+          {
+            "UserSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backend đã xác nhận kết quả.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu thông tin phiên/dữ liệu người dùng vào cache."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn yêu cầu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ/provider chưa sẵn sàng; không có kết quả thành công giả lập.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiQuestion"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/grades/lock-s3": {
+      "post": {
+        "operationId": "lockGradeS3",
+        "summary": "Khóa sổ S3 chưa khả dụng",
+        "description": "Fail closed. Chưa có provider chữ ký số; user đã xác thực và CSRF hợp lệ chỉ nhận 503 S3_PROVIDER_UNAVAILABLE, không có response 2xx. TOTP chỉ S2, không thay chữ ký S3. Không đưa ra provider proof hoặc xác nhận nghiệp vụ thành công.",
+        "security": [
+          {
+            "UserSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ/provider chưa sẵn sàng; không có kết quả thành công giả lập.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/board/appeals/approve": {
+      "post": {
+        "operationId": "approveAppealS3",
+        "summary": "Phê duyệt phúc khảo S3 chưa khả dụng",
+        "description": "Fail closed. Chưa có provider chữ ký số; user đã xác thực và CSRF hợp lệ chỉ nhận 503 S3_PROVIDER_UNAVAILABLE, không có response 2xx. TOTP chỉ S2, không thay chữ ký S3. Không đưa ra provider proof hoặc xác nhận nghiệp vụ thành công.",
+        "security": [
+          {
+            "UserSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ/provider chưa sẵn sàng; không có kết quả thành công giả lập.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/auth/step-up/s3": {
+      "post": {
+        "operationId": "stepUpS3",
+        "summary": "Nâng ACR S3 chưa khả dụng",
+        "description": "Fail closed. Chưa có provider chữ ký số; user đã xác thực và CSRF hợp lệ chỉ nhận 503 S3_PROVIDER_UNAVAILABLE, không có response 2xx. TOTP chỉ S2, không thay chữ ký S3. Không đưa ra provider proof hoặc xác nhận nghiệp vụ thành công.",
+        "security": [
+          {
+            "UserSession": [],
+            "CsrfHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Chưa xác thực hoặc thông tin đăng nhập/TOTP không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu CSRF hoặc không có quyền; không tin quyền trong header/body client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ/provider chưa sẵn sàng; không có kết quả thành công giả lập.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "UserSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "AUTHSHIELD_USER_SESSION",
+        "description": "Session JDBC người dùng; HttpOnly, SameSite=Strict. Local staging dùng HTTP loopback; triển khai HTTPS phải bật Secure."
+      },
+      "AdminSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "AUTHSHIELD_ADMIN_SESSION",
+        "description": "Session JDBC admin độc lập, cùng trình duyệt vẫn giữ được session người dùng. HttpOnly, SameSite=Strict."
+      },
+      "CsrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-TOKEN",
+        "description": "Lấy từ /auth/csrf hoặc /admin/csrf đúng cổng. Mọi POST/PUT cần token, kể cả login."
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "mode",
+          "totpPeriodSeconds"
+        ],
+        "properties": {
+          "status": {
+            "const": "UP"
+          },
+          "mode": {
+            "const": "secure-staging"
+          },
+          "totpPeriodSeconds": {
+            "const": 60
+          }
+        }
+      },
+      "Csrf": {
+        "type": "object",
+        "required": [
+          "token",
+          "headerName"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "headerName": {
+            "const": "X-CSRF-TOKEN"
+          }
+        }
+      },
+      "UserLogin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password",
+          "totp"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true,
+            "maxLength": 72,
+            "description": "Mật khẩu cố định của tài khoản, kiểm bằng BCrypt; tối đa 72 byte UTF-8 (không chỉ số ký tự). Không trả lại trong response."
+          },
+          "totp": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "writeOnly": true,
+            "description": "TOTP do admin cấp, chu kỳ 60 giây; dùng một lần."
+          }
+        }
+      },
+      "AdminLogin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true,
+            "maxLength": 72,
+            "description": "Mật khẩu cố định của tài khoản, kiểm bằng BCrypt; tối đa 72 byte UTF-8 (không chỉ số ký tự). Không trả lại trong response."
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "username",
+          "full_name",
+          "roles",
+          "active_scope",
+          "current_acr",
+          "is_admin",
+          "assigned_classes",
+          "student_code"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ROLE_ADMIN",
+                "ROLE_BOARD",
+                "ROLE_TEACHER",
+                "ROLE_STUDENT",
+                "ROLE_PARENT"
+              ]
+            }
+          },
+          "active_scope": {
+            "type": "string"
+          },
+          "current_acr": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2"
+            ]
+          },
+          "is_admin": {
+            "type": "boolean"
+          },
+          "assigned_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "student_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Ok": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "required": [
+          "username",
+          "full_name",
+          "roles",
+          "enabled"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ROLE_ADMIN",
+                "ROLE_BOARD",
+                "ROLE_TEACHER",
+                "ROLE_STUDENT",
+                "ROLE_PARENT"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Accounts": {
+        "type": "object",
+        "required": [
+          "accounts"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            }
+          }
+        }
+      },
+      "TotpIssue": {
+        "type": "object",
+        "required": [
+          "code",
+          "validUntil",
+          "periodSeconds"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodSeconds": {
+            "const": 60
+          }
+        }
+      },
+      "AuditEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "actor",
+          "action",
+          "target",
+          "occurred_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Audit": {
+        "type": "object",
+        "required": [
+          "events"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            }
+          }
+        }
+      },
+      "Grade": {
+        "type": "object",
+        "required": [
+          "class_id",
+          "student_code",
+          "full_name",
+          "tx1",
+          "tx2",
+          "exempt_tx2",
+          "midterm",
+          "final_exam",
+          "average_score",
+          "academic_rank",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "class_id": {
+            "type": "string"
+          },
+          "student_code": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "tx1": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "tx2": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "exempt_tx2": {
+            "type": "boolean"
+          },
+          "midterm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "final_exam": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "average_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.1
+          },
+          "academic_rank": {
+            "type": "string",
+            "enum": [
+              "GIOI",
+              "KHA",
+              "TRUNG_BINH",
+              "YEU"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "LOCKED_S3",
+              "UNLOCKED_FOR_EDIT"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Grades": {
+        "type": "object",
+        "required": [
+          "grades"
+        ],
+        "properties": {
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Grade"
+            }
+          }
+        }
+      },
+      "StudentGrades": {
+        "type": "object",
+        "required": [
+          "student_code",
+          "grades"
+        ],
+        "properties": {
+          "student_code": {
+            "type": "string"
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Grade"
+            }
+          }
+        }
+      },
+      "GradeUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tx1",
+          "tx2",
+          "exempt_tx2",
+          "midterm",
+          "final_exam",
+          "version"
+        ],
+        "properties": {
+          "tx1": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "tx2": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "exempt_tx2": {
+            "type": "boolean"
+          },
+          "midterm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "final_exam": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.01,
+            "description": "DECIMAL(4,2), tối đa 2 chữ số thập phân."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "GradeResult": {
+        "type": "object",
+        "required": [
+          "grade"
+        ],
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/Grade"
+          }
+        }
+      },
+      "AiQuestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Không được chỉ gồm khoảng trắng. Không gửi mật khẩu/TOTP/thông tin cá nhân nhạy cảm."
+          }
+        }
+      },
+      "AiAnswer": {
+        "type": "object",
+        "required": [
+          "reply",
+          "model"
+        ],
+        "properties": {
+          "reply": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "examples": [
+              "qwen3:0.6b"
+            ]
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "status",
+          "error_code",
+          "detail"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "ProblemDetail": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        },
+        "description": "Spring ProblemDetail cho lỗi upstream AI; error_code không bắt buộc với kiểu này."
+      },
+      "ErrorResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ApiError"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemDetail"
+              },
+              {
+                "not": {
+                  "required": [
+                    "error_code"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "x-baseline-policy": {
+    "supplements": "API-002",
+    "sealedOriginal": "api/openapi.yaml",
+    "modifiesBaselineManifest": false,
+    "changeRequest": "requests/TASK-SECURE-STAGING/CR-SECURE-STAGING-001.json",
+    "releaseApproved": false
+  }
+}

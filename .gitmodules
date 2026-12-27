@@ -1,0 +1,3 @@
+[submodule "legacy-java-baseline"]
+	path = Multi-Layer-Authentication-Engine/demoMultiLayerAuthenticationEngine
+	url = https://github.com/tuannhuvan/Multi-Layer-Authentication-Engine.git

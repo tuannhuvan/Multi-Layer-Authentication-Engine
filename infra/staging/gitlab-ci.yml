@@ -1,0 +1,58 @@
+# Select this file explicitly as the GitLab project custom CI configuration path.
+# The legacy root .gitlab-ci.yml remains immutable and is not included here.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - when: never
+
+stages: [verify, security]
+
+default:
+  tags: [windows-staging]
+  timeout: 45m
+  interruptible: true
+
+variables:
+  GIT_DEPTH: "0"
+  # The added mapping was verified against origin and the original pinned commit.
+  GIT_SUBMODULE_STRATEGY: "normal"
+  # Match the protected Windows checkout bytes without changing global Git config.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: "core.autocrlf"
+  GIT_CONFIG_VALUE_0: "true"
+
+verify-secure-staging:
+  stage: verify
+  script:
+    - if (-not $env:JDK25_HOME) { throw 'Set JDK25_HOME to the trusted JDK 25 installation on this Windows runner.' }
+    - powershell -NoProfile -ExecutionPolicy Bypass -File tools/staging/Verify-Staging.ps1 -JavaHome $env:JDK25_HOME
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - reports/staging/
+      - secure-app/target/authshield-secure-1.0.0.jar
+      - secure-app/target/surefire-reports/
+      - secure-frontend/dist/
+      - secure-frontend-next/dist/
+    reports:
+      junit: secure-app/target/surefire-reports/TEST-*.xml
+
+scan-secure-staging:
+  stage: security
+  needs:
+    - job: verify-secure-staging
+      artifacts: true
+  script:
+    - if (-not $env:TRIVY_EXPECTED_VERSION) { throw 'Set TRIVY_EXPECTED_VERSION to the trusted Trivy version provisioned on this Windows runner.' }
+    - powershell -NoProfile -ExecutionPolicy Bypass -File tools/staging/Scan-Staging.ps1 -ExpectedTrivyVersion $env:TRIVY_EXPECTED_VERSION
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - reports/staging-security/
+
+# No deploy/release jobs. Human approval and a separate authorized rollout remain required.

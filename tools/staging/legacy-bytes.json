@@ -1,0 +1,1288 @@
+{
+  "baseline_commit": "326122dfd6acf039516d050f0f45ea6c76928af2",
+  "files": {
+    ".agent-policy/architect.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b47364cef85bc5ab00319adda509f8f65814b752",
+      "sha256_bytes": "901466b8989ac5aca2f69ad495926720166495dfcc750dd04fd3fe1865c9afea"
+    },
+    ".agent-policy/ba.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e892a48f2a5c233051d2f008560543cf6f3b1b6f",
+      "sha256_bytes": "11b12e38c5cae33680929ac0393e953dc5a62b5e7cbf6eccaa850cfd65551736"
+    },
+    ".agent-policy/be-dev.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "bb1d5afdac4b5adf277d00e926cd640c330101bd",
+      "sha256_bytes": "a8be5140f250d5cfad99d584584dff7d53ea8df2611ef1da3aefbbd5819e9453"
+    },
+    ".agent-policy/devops.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "0ed229dd8b93d8ba40a097fcfb6df0532567cc30",
+      "sha256_bytes": "18ac9459c5dd8d8107bcffb93ba468b7a0767790b56eaae0b21535b65de9e22c"
+    },
+    ".agent-policy/fe-dev.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "c3587ce3df0858ec1f1cd608aa1861c90276f2ae",
+      "sha256_bytes": "7b25c256c6401a586f2431014ed9a71aecb5bfd225707275303e5cfa419ae392"
+    },
+    ".agent-policy/prompts/biz-reviewer.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "64e823b64dc3417324ee3c5acd8e07137e6dc857",
+      "sha256_bytes": "71ffe7fbf52f5d920321e5403501cf686c15590f851057c3701ffa584c58705c"
+    },
+    ".agent-policy/prompts/sec-reviewer.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "6259d5b024472cd587eb5fbbd8cf7c8e96f032bd",
+      "sha256_bytes": "e175bd9bf3433462a7e6e62106f9f34b2dce83532d8ae6ac326742d5eeb76d01"
+    },
+    ".agent-policy/reviewer.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "20d81d36b644b767c4ac2e065704a75b3f308b1a",
+      "sha256_bytes": "922370d69170351fb9f11c412cbf44dafbf5551635a122773664555342e4f06d"
+    },
+    ".agent-policy/schemas/change-request.schema.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e688e995d746df25f51101222bb1a72a28fc50f4",
+      "sha256_bytes": "146fdeffd30c176aa0a4934265a7ae56f854223bcf30f04aa58132667192bf73"
+    },
+    ".agent-policy/schemas/review.schema.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "8f037bdda53929ceeace6720e741c7cbc9ee43e1",
+      "sha256_bytes": "4049ba59c6efe068ccd55094a2e89b5f03020bbdb256e241ed976b9e0751e8ce"
+    },
+    ".agent-policy/schemas/task-manifest.schema.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "d0dbb0b40f074e62dfd95c38fe5d052bfd35358a",
+      "sha256_bytes": "3339c57d0cf19001c989eb7faca62101303c0625d98e2ef5a203df869a98d2bd"
+    },
+    ".agent-policy/tester.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "f4adb47488ca3829257e675dae6e223550b1377e",
+      "sha256_bytes": "35896e571776a697b80fc0e087f09ca0f3a4e9d2e4e044bcaa34c262f57ab054"
+    },
+    ".agents/rules/frontend-design-trinity.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "34895279ec6058825337d451084e2a167b06ade9",
+      "sha256_bytes": "fdee03dabdd4bdc666874b1e13d03af7005ee0aaae8e3f0f1b38fb178e59ccd4"
+    },
+    ".agents/skills/frontend-design-trinity/SKILL.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "53381224d65cccae40917d53745fafd33dc9ae6e",
+      "sha256_bytes": "406ad0fdd0cdc8db29a2269f467958704c7ce884483e82fc4d65c043ab5aa137"
+    },
+    ".gitattributes": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "3b41682ac579fafb665abb4dfcdaa6aaaa712184",
+      "sha256_bytes": "18be76f9008af08719be1d98d291e1286907ad6df86e7bd4e2dbed4ce0903fe8"
+    },
+    ".gitignore": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "af4549914ae86282408b0a945c7bcda1c721104e",
+      "sha256_bytes": "6a39cc41bc2d9ca42021547b794e03cb0f67ea9b7d492cd6f43ea7a16dd6e11a"
+    },
+    ".gitlab-ci.yml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "cc15ca2e3dd2791651778d68be4a8acb11965bf0",
+      "sha256_bytes": "a85926b9902dc9afe193e2ea97a24d98eceea98713d955c1066b4d16c9e6a8bd"
+    },
+    ".mvn/wrapper/maven-wrapper.properties": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "bb58b3c26373b7bb820982c10680f5fd471b2c7c",
+      "sha256_bytes": "1ab96d08531c63667c46b26524958688fb9805358642be28579f6d6adfbece8d"
+    },
+    ".pipeline/baseline-manifest.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "2debb3fe8a904f1ebb2749bb1a1a4c55afb58632",
+      "sha256_bytes": "89428ed93224a3d0b14cb698ba085e6d191a831761cd975cc36e6fa053bc26b4"
+    },
+    ".pipeline/state.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "53fcd2bc62f56276b7aca28c274198c08d8e8892",
+      "sha256_bytes": "bbb88e5dc3f9c646444a95b4b9956660006168de54c5768ff54aa7052eb24f23"
+    },
+    "AGENTS.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "484f7076cb5d082e519e183e7fa871482f68d5ca",
+      "sha256_bytes": "5de8c9dec92e65afa02cba24ef7a5389201cc43d02da2a32c4f4324f7de6bb27"
+    },
+    "CLAUDE.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "4187aa347b0918d03ab6663bc7d8157d5a747a35",
+      "sha256_bytes": "3f11a36229d34f0c708da6432c5c87b833c40390576c5db16df861ea4dcec885"
+    },
+    "Github Daily Report Bot/.gitignore": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "1e6ef489c5fa0d4302826b3934a1ce99cefdc8d8",
+      "sha256_bytes": "078e947d92171937cd9e8f628ff7b44edae58362c2e4afef838a6de367319b61"
+    },
+    "Github Daily Report Bot/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e3e4265bed41c24faa1830ef691cb3c8235fd26c",
+      "sha256_bytes": "ecc2bd2aed9be65bcb2c45ba3e021b8e3002c51d2f2c2d3789ec47a7d5cb8d65"
+    },
+    "Github Daily Report Bot/bot.py": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b6a23cd025aabd06ab095beccc27e78ed1ff7d5a",
+      "sha256_bytes": "968253bcef76fdc707c50d163e44394a6c650cb6a2c77bdc9627906107e0dbaf"
+    },
+    "Github Daily Report Bot/requirements.txt": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "605d9886322f79c2da501464b6e38bad4f1ac4a1",
+      "sha256_bytes": "672b2acde3a2279bf70b75c3b5ee013aab31d7a552194a6a0349b90a2748bade"
+    },
+    "Github Daily Report Bot/tests/test_bot.py": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "1516a9370b27b7d00980f1ba0f763db6de12160a",
+      "sha256_bytes": "1605a7da2bfef1098a26f24ec16328051fe9b9ff2842f1805269d3fd64d34fcf"
+    },
+    "Multi-Layer-Authentication-Engine/demoMultiLayerAuthenticationEngine": {
+      "mode": "160000",
+      "kind": "commit",
+      "git_oid": "840dad7b5713249228f1c53a701e1535d6c7e1cd"
+    },
+    "api/openapi.yaml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "11ff9159a2fc7bc705c941ab44ab0bec0cf6e886",
+      "sha256_bytes": "17c68cd21b620e5a97e9297eb7c9cab78c89254fa950ecc5b5c7095c8cc9665e"
+    },
+    "app-android-java/app/build.gradle": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "f44e82de33fb658d75d0f13e46e2ba37dc5f456f",
+      "sha256_bytes": "c6452553d5884ef8f44ce2b27f32654eeffbfd6931ba0ef2cc18cbf531279d16"
+    },
+    "app-android-java/app/src/main/AndroidManifest.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "c5db3c03a24a900777e012ba47e5b25b9486d4f5",
+      "sha256_bytes": "e8192343416888cb1f200ac7ca1797824e9ff5ce485e92047d9aab55795a5569"
+    },
+    "app-android-java/app/src/main/java/vn/edu/authshield/lms/AuthShieldApiClient.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "a436699ae636c2183f2652060b5be3c84c3d60b8",
+      "sha256_bytes": "d86c89b208c5c3742cf8afb3537457ae1e5be8d4302eebab389ed01c12df1745"
+    },
+    "app-android-java/app/src/main/java/vn/edu/authshield/lms/LoginActivity.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "f2c2c853f2a86a7f33620f4f5166dd8a5da5be05",
+      "sha256_bytes": "8aa3a9f66f041bd151a9e42e86c0399958302e478a9bf61cacbb43f16c7db030"
+    },
+    "app-android-java/app/src/main/java/vn/edu/authshield/lms/MainActivity.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "69592ddda5166b5a8d2bf8b1ee2953915718c84e",
+      "sha256_bytes": "b2943110e38c7c7a97fecfca8e481d604163bde1d3fe7bc04f770069f9c06f7f"
+    },
+    "app-android-java/app/src/main/res/layout/activity_login.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "5c1ec022c9fcbdfbda2c52587c2b07e46b57e12a",
+      "sha256_bytes": "91ac2723d87e1349b6a476c493db42e2add1343d1c4931a28fa9ef524b2ec9ae"
+    },
+    "app-android-java/app/src/main/res/layout/activity_main.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "20590d7b61e6ac8707b8a3355739a06e5a607f4f",
+      "sha256_bytes": "8e9c0fbbde93b30b12807c82458bf2a47017fc0b1e21dd1570def544bfbcc1c0"
+    },
+    "app-android-java/build.gradle": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "48978475f39b1467943779a53122534c3d6a5f03",
+      "sha256_bytes": "019e7d53164fd9baf204773183afd77b7de032a1e485a36f83d4f96e1e095187"
+    },
+    "app-android-java/gradle.properties": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "150f32175601cd88841e9889c90c3d4ac539af65",
+      "sha256_bytes": "b87ee48da30c42f2875ae6d79d545cd4f4b0d577f2b9df81a3fb53937e06d53f"
+    },
+    "app-android-java/settings.gradle": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "154520bc57d3a253b9cf9adf5e73cec722062017",
+      "sha256_bytes": "5859cfa95e11087847aa99e85885990c6dbca4d598f74d84d89e4a9b60718709"
+    },
+    "app/.gitignore": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "79f7ecabd5c79ed432e463c2304a605523961083",
+      "sha256_bytes": "0581d23086f7283dc97d2d5bde4f60724f8115f67baa76949596790ab9800dd7"
+    },
+    "app/.metadata": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "ff61d44968bcf5845ae84de0034bbaf8b004ac10",
+      "sha256_bytes": "29e30b3da7f9427d9f4c86d5210e622c152c3c1e026dd37605a003b4f82f634b"
+    },
+    "app/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "c6e16de13d0164a15d3afa3ad28667f83237bfbd",
+      "sha256_bytes": "53162413a7aeb3c37721797b1484df7ff5bb3c383f2c5de4899b9cd96641fc02"
+    },
+    "app/analysis_options.yaml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "42ac39bdbf0c9a6634e5da1059e19171e6da8ec5",
+      "sha256_bytes": "aede8eccb17a588810c0197f6fab48e49f11278dc565222d3ea434a5bbb750b2"
+    },
+    "app/android/.gitignore": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "be3943c96d8eed92e2a329ce8327616d5e7dc440",
+      "sha256_bytes": "c9af75dbc2c8aa867476a09426c80b178c4aeed8b9393ae48503eedfa3273d71"
+    },
+    "app/android/app/build.gradle.kts": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "5c22f152dc89e1e9d28196cb928cfad201648fad",
+      "sha256_bytes": "6ea74e9da891c87d9822f893ebbcfffd88085609695939696d1cc80e96dbf57e"
+    },
+    "app/android/app/src/debug/AndroidManifest.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "399f6981d5d35475eb18e6068ae67cdd7c731978",
+      "sha256_bytes": "b01a4541a8144c15bc617bab7eb267c99fa1476368fbbda5a12cdbf4e316a34c"
+    },
+    "app/android/app/src/main/AndroidManifest.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "9f7bdba30d26194b508f20b14b17cbc70f44a54b",
+      "sha256_bytes": "07de04d15c8492a4b037e61e42bbb226acb13f9aaa8c79222bc9fcd0a21ae3e8"
+    },
+    "app/android/app/src/main/kotlin/vn/edu/authshield/authshield_lms_mobile/MainActivity.kt": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "1f9ccc2ba597a75b4736aad091285cf56b06a013",
+      "sha256_bytes": "2b2958fafca0ef659b7cbc0b1a8e56e99fd2106152653a1876224f9c7f39e951"
+    },
+    "app/android/app/src/main/res/drawable-v21/launch_background.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "f74085f3f6a2b995f8ad1f9ff7b2c46dc118a9e0",
+      "sha256_bytes": "dca312ec77de83e43ef70a825c299b51451247286c29167d62f19165750b8793"
+    },
+    "app/android/app/src/main/res/drawable/launch_background.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "304732f8842013497e14bd02f67a55f2614fb8f7",
+      "sha256_bytes": "2df60e2cfbee873ce2858088cf003e6b93498f2f568476da437610467ea1a9d7"
+    },
+    "app/android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "db77bb4b7b0906d62b1847e87f15cdcacf6a4f29",
+      "sha256_bytes": "6a7c8f0d703e3682108f9662f813302236240d3f8f638bb391e32bfb96055fef"
+    },
+    "app/android/app/src/main/res/mipmap-mdpi/ic_launcher.png": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "17987b79bb8a35cc66c3c1fd44f5a5526c1b78be",
+      "sha256_bytes": "c7c0c0189145e4e32a401c61c9bdc615754b0264e7afae24e834bb81049eaf81"
+    },
+    "app/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "09d4391482be68e9e4a07fab769b5de337d16eb1",
+      "sha256_bytes": "e14aa40904929bf313fded22cf7e7ffcbf1d1aac4263b5ef1be8bfce650397aa"
+    },
+    "app/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "d5f1c8d34e7a88e3f88bea192c3a370d44689c3c",
+      "sha256_bytes": "4d470bf22d5c17d84edc5f82516d1ba8a1c09559cd761cefb792f86d9f52b540"
+    },
+    "app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "4d6372eebdb28e45604e46eeda8dd24651419bc0",
+      "sha256_bytes": "3c34e1f298d0c9ea3455d46db6b7759c8211a49e9ec6e44b635fc5c87dfb4180"
+    },
+    "app/android/app/src/main/res/values-night/styles.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "06952be745f9fa6fa75196e830d9578eb2ee631d",
+      "sha256_bytes": "ea763597dc1a84c8034251caee98d7753e0fbf57340ffc94677427de4b537516"
+    },
+    "app/android/app/src/main/res/values/styles.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "cb1ef88056edd1caf99a935e434e7ff6943a0ef6",
+      "sha256_bytes": "cca15a99b59380a548bf6a890f7ca5380ee509b1f9bbb2f5f9ec3589fa25c2f7"
+    },
+    "app/android/app/src/profile/AndroidManifest.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "399f6981d5d35475eb18e6068ae67cdd7c731978",
+      "sha256_bytes": "b01a4541a8144c15bc617bab7eb267c99fa1476368fbbda5a12cdbf4e316a34c"
+    },
+    "app/android/build.gradle.kts": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "dbee657bb5b9158516486b3a1b47ef8b6fc72a2a",
+      "sha256_bytes": "218f400e3fff31c9c986a2535dfb974560e1b4d33cc27b7c1fee96a2b7e44454"
+    },
+    "app/android/gradle.properties": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e96108cfe4c4d200adab58b532e95774c88e485b",
+      "sha256_bytes": "7714698de712a7872e371f0dbae626c255fc83ac1c15e52e7cd9fcaa241b5092"
+    },
+    "app/android/gradle/wrapper/gradle-wrapper.properties": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "76d4386de74b096e1a86b9d0090b0f8c118f0e49",
+      "sha256_bytes": "5d14f39df41f95407e301a9cead60945018841b166c5f88195da3fa338e8c90e"
+    },
+    "app/android/settings.gradle.kts": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "989ac5e463b472d59780570a3616e969e3a728f0",
+      "sha256_bytes": "bc330988028dba005238fe908c25bc37c6d9b3577eb2d26859ec2bc45eaaf8ea"
+    },
+    "app/lib/main.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "f3f80338bc6e0a02b7d364a6edf344c83990e532",
+      "sha256_bytes": "4b718323e84605e72b6c066d629fb49f0066cef06e3cd13b245c449a608f619b"
+    },
+    "app/lib/src/assets/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/components/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/navigation/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/navigation/app_shell.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "cda86be846953a41e29fb92468f81a4303db831a",
+      "sha256_bytes": "d1a063f4b74be9e43ebd8082c06853ade7e90a644ffeb3479251e9b86c7d2a3b"
+    },
+    "app/lib/src/screens/attendance/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/screens/attendance/attendance_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "3b10608cced59c8a78a8da8d184e6c62ed8e49d9",
+      "sha256_bytes": "2b0aef46af1a4aa5ea0b2c742884be9df9fd960bed71e0368189e2f096bfae79"
+    },
+    "app/lib/src/screens/auth/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/screens/auth/auth_sso_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "81e422d5e5eb46fe61e022da0306c5d45b53359c",
+      "sha256_bytes": "67e5e63619c70b00a3c55f375a75b26f99ca87657b0ccf8c60c9bd25f2d62bd1"
+    },
+    "app/lib/src/screens/auth/login_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e1bdd8e212bed3aa7fb95d100f383c6e57f20d11",
+      "sha256_bytes": "c521b1b86054aaff35ac18acc1b11c5eb108a2c9a6832197a3b2dbe379d62ceb"
+    },
+    "app/lib/src/screens/grades/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/screens/grades/grades_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "ec356ba969870edce09d972214f95083ec08a251",
+      "sha256_bytes": "68eab4eebceb775b48231969fc8ebe596dcd26e848c8e60a6d5949a512441196"
+    },
+    "app/lib/src/screens/payment/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/screens/payment/payment_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "94d11c11be8d51f90b7261c22cf5e2f3e7f2e7a1",
+      "sha256_bytes": "8fe8aa64a5e75821bbbedde2075141115a7bcafa70c0666d91d9a9ac918fefd5"
+    },
+    "app/lib/src/services/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/lib/src/services/mocker_api_service.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "1eafa9631f661d9bad528ba5aba7038429226a9d",
+      "sha256_bytes": "051a5a1ee96982916e02503b61c14808ed8840bfdace6a54bffd08ff8c4dcd9e"
+    },
+    "app/pubspec.lock": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "65eed9c7badb096ef936713f32b3f64ec8e03c3a",
+      "sha256_bytes": "2c244dbd4b8ef7d569b36320912441c2fb3ee086c5b4000fb9b85a3f4c5209b4"
+    },
+    "app/pubspec.yaml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "89b71ddd948d0cb58fa6f292610b985dedc11b2b",
+      "sha256_bytes": "a7f378178d335acbc74284a4b1e9b5f7b5cb978d4fdb45a1e96d41d5e0e6fb14"
+    },
+    "app/src/assets/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/components/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/navigation/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/navigation/app_shell.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "cda86be846953a41e29fb92468f81a4303db831a",
+      "sha256_bytes": "d1a063f4b74be9e43ebd8082c06853ade7e90a644ffeb3479251e9b86c7d2a3b"
+    },
+    "app/src/screens/attendance/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/screens/attendance/attendance_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "3b10608cced59c8a78a8da8d184e6c62ed8e49d9",
+      "sha256_bytes": "2b0aef46af1a4aa5ea0b2c742884be9df9fd960bed71e0368189e2f096bfae79"
+    },
+    "app/src/screens/auth/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/screens/auth/auth_sso_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "81e422d5e5eb46fe61e022da0306c5d45b53359c",
+      "sha256_bytes": "67e5e63619c70b00a3c55f375a75b26f99ca87657b0ccf8c60c9bd25f2d62bd1"
+    },
+    "app/src/screens/auth/login_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e1bdd8e212bed3aa7fb95d100f383c6e57f20d11",
+      "sha256_bytes": "c521b1b86054aaff35ac18acc1b11c5eb108a2c9a6832197a3b2dbe379d62ceb"
+    },
+    "app/src/screens/grades/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/screens/grades/grades_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "ec356ba969870edce09d972214f95083ec08a251",
+      "sha256_bytes": "68eab4eebceb775b48231969fc8ebe596dcd26e848c8e60a6d5949a512441196"
+    },
+    "app/src/screens/payment/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/screens/payment/payment_screen.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "94d11c11be8d51f90b7261c22cf5e2f3e7f2e7a1",
+      "sha256_bytes": "8fe8aa64a5e75821bbbedde2075141115a7bcafa70c0666d91d9a9ac918fefd5"
+    },
+    "app/src/services/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "app/src/services/mocker_api_service.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "1eafa9631f661d9bad528ba5aba7038429226a9d",
+      "sha256_bytes": "051a5a1ee96982916e02503b61c14808ed8840bfdace6a54bffd08ff8c4dcd9e"
+    },
+    "app/test/widget_test.dart": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "35507ac7ac88070e11d0c668ec3ba7b9f3c088f1",
+      "sha256_bytes": "ab267f48abfd1cc0a7f68ab61a0eab9b55845f2684977b0a331927e8b7dad838"
+    },
+    "backend/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "de123032550d3b3fe77f938e943e4819a7d67a88",
+      "sha256_bytes": "dc57db8df9905433aceb65209128bce8b122c9d2b65ea33a79c9b87b416b6215"
+    },
+    "backend/api-gateway/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b395519e1ba3a663ee0fb891a40b6218f46b706a",
+      "sha256_bytes": "0d012265fc1597bed74dc28891d2e3e1e8142f437a1af858581e66812783f722"
+    },
+    "backend/api-gateway/src/main/java/com/authshield/gateway/config/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/api-gateway/src/main/java/com/authshield/gateway/filters/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/api-gateway/src/main/resources/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/authenticator-service/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "a97624945d57da10a01dde664e87fff6e74b7270",
+      "sha256_bytes": "0ccba2b332b287261e395fd71997ffd05aa54ad89f1c8ff45d21779e526c78a2"
+    },
+    "backend/authenticator-service/src/main/java/com/authshield/auth/core/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/authenticator-service/src/main/java/com/authshield/auth/mfa/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/authenticator-service/src/main/java/com/authshield/auth/scim/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/authenticator-service/src/main/java/com/authshield/auth/token/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/authenticator-service/src/main/resources/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/database/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "aa2d1e682a2d525e22c1ed14663fe3a32feceeb6",
+      "sha256_bytes": "911e33ac26bba7875db440ec42873b7068accc079a1c392966cf66433f687930"
+    },
+    "backend/database/migrations/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/database/schemas/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/docker/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "84429233642ec49429229b98a6a6bcad869101db",
+      "sha256_bytes": "638b1d2651926b20f78056b4b2085a3fee7d150d32be2078fc070fa483fb6212"
+    },
+    "backend/school-service/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b0cd438b0abb5513e6c468066e1d696230267501",
+      "sha256_bytes": "b6a953e206be650810b19221452600f8f26d1babc9f8bb54949c30fe38e92b39"
+    },
+    "backend/school-service/src/main/java/com/authshield/school/admin/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/school-service/src/main/java/com/authshield/school/audit/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/school-service/src/main/java/com/authshield/school/board/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/school-service/src/main/java/com/authshield/school/student/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/school-service/src/main/java/com/authshield/school/teacher/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "backend/school-service/src/main/resources/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/adr/ADR-001-architecture-and-v21-pipeline.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b2d60b45d1f5550092b806f406968dc34ce3d533",
+      "sha256_bytes": "9d3cbc6fc0ae25da22f863e65466bfd9fba0755c99facc96e0805febdfce9fa7"
+    },
+    "docs/design/ui-baseline.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "6d60c755ceb9bce4c348584e3c6bd0197d09a4d8",
+      "sha256_bytes": "d664b118babbef583351a42dcf1b8c7d3f8151e690d37749a1d003993512dcb8"
+    },
+    "docs/operations/release-runbook.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "68bdd331f018dece90df4c0ebb8c445208f3a078",
+      "sha256_bytes": "69c1cb3c1746185d77180452cda9fee8c1e56039e1f048509bfe29101d241ef3"
+    },
+    "docs/spec/golden/grade_calculation_golden.csv": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "4efa43950cfc3dc0c56911fea08139e8d25f0533",
+      "sha256_bytes": "efa7c917dd486a29080793cf6467270531568d9ad70e1e38b7a695f2caee2fcf"
+    },
+    "docs/spec/rules/BR-031.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "f93a3a42ba78b79dfa27c3511d055a62228ec15d",
+      "sha256_bytes": "f989893a852d1aebce1b070d9280f70dc076dd551173079220cda2a00eefc1f0"
+    },
+    "docs/spec/stories/US-012.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "2d9bc4e2d8e2e59129c3d936b335a2e8e22d2a4f",
+      "sha256_bytes": "5234c95ae47f2e006544f5c46eaea981a27b3f0edb9a13dda209305c0da425bf"
+    },
+    "docs/trace/traceability-matrix.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "730157ac1eafabc4e2e63a2985c72075b1f7066e",
+      "sha256_bytes": "19ca4bd095ec5854aeb65e94d5efbe698a164221adac390591dbbe9e719a61c8"
+    },
+    "frontend/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "abf962d048f7b134e1c54ebd2ceaa764fa2c388c",
+      "sha256_bytes": "4e081cc9c79ff681ae47564fcd55797421febf52207aafa87255b0d39f1773a3"
+    },
+    "frontend/index.html": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "622735efd5a68e78506e231aff746ef0def3a435",
+      "sha256_bytes": "2e3eeb3012c9651fe3949c677664fc81c044d8e751385d22ac2ed9b8c8a66636"
+    },
+    "frontend/package-lock.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "df07d3495c67ce04fc43d70509a2807d3492f550",
+      "sha256_bytes": "3f450e157eb434b87414f3c497d42eba912e09d42cbb94e59846a065b4fcc494"
+    },
+    "frontend/package.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "56f035d0ec87fa5157deaee9a57d7937715f9507",
+      "sha256_bytes": "ee32eddeb15895f3a859994ce4ca02b45d41dea820121f48f7b9dce62e70252f"
+    },
+    "frontend/postcss.config.js": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "2aa7205d4b402a1bdfbe07110c61df920b370066",
+      "sha256_bytes": "98e8d8a143f16216f4b50a2520024f6254987049b2e199026742a96e16ba411e"
+    },
+    "frontend/public/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/App.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "cddbe312615ea0549bd1cbd6aa26720638c1889f",
+      "sha256_bytes": "f2004a58b52353979b60ecc1a2fd9d4d413c004aa24587b53df4092967a678c0"
+    },
+    "frontend/src/assets/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/components/common/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/components/common/AkademiHeroDashboard.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "7e3c3152ec834064ebc772b853b6771b1e46a75d",
+      "sha256_bytes": "773e9273e6d39a6ae431a908d00a65619602ae46a30c0c72869458bf7a3e7316"
+    },
+    "frontend/src/components/common/AkademiRightDrawer.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "4384f4f1e57c3dcb3b20a16404c80fc41a314419",
+      "sha256_bytes": "2f0c5e1fff57579886695ce199cbe309308838f70295520c406b21cc272014c3"
+    },
+    "frontend/src/components/common/PageHeader.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "fb02895777c93a0d7e1e80e50e757f077b3df2b2",
+      "sha256_bytes": "e9e07099fc3a90ed104215359f0a5c3f4eaa41c21aca19187567ea73c7e50764"
+    },
+    "frontend/src/components/common/StateFeedback.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "3bf2e00ba548f301d4d9923e8e50381970d6679d",
+      "sha256_bytes": "e9c0e4b8481db21131e6e5cba9f33d3ad50e03e5b0b4d240b08bb846f25e7516"
+    },
+    "frontend/src/components/common/StatusPill.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "5f746039b125e34a2616ef6600e8b986d37a3847",
+      "sha256_bytes": "f7cf9331c4eea6222397323a2634f0753a0559b304e4ac5c32a79a4d8e0f0b4a"
+    },
+    "frontend/src/components/common/StepUpS3Modal.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e74af124ad8a12305640f9a76af074f079937dbe",
+      "sha256_bytes": "a8a51dc8b61d57676726cc59b37305972d405946ea8d78f4d7a245e245e040f3"
+    },
+    "frontend/src/components/common/UserProfileView.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "2b9c18889c406df648033a36bee598ec8af53470",
+      "sha256_bytes": "5f84a29d183ef6591925943064645683702265fb9029d93bee6bc4cb70b79b58"
+    },
+    "frontend/src/components/workspace-switcher/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/components/workspace-switcher/WorkspaceSwitcher.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "787c74b10c2e0b79e28436a39628dec1b42b45f5",
+      "sha256_bytes": "93ea550a46e9045cbd8c74c59a218c9d85377c3fa5cbf5e978005b5d36853018"
+    },
+    "frontend/src/index.css": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "c00b26d247afc48845ebe2a065f1fc483897cbb5",
+      "sha256_bytes": "e0e8d6601cd7b2595e63f2041ed575d00d26b8b26d139804d7990aeeb70c7a5c"
+    },
+    "frontend/src/layouts/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/main.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "2339d59cf67910c2bd93c28509f754e71476374e",
+      "sha256_bytes": "04bc6c664005d207f6c9a42cac1a11810f6257a77604ecc9a2dfa1f0a68959ba"
+    },
+    "frontend/src/routes/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/services/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/services/api.ts": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "7dee17529e171b003fe2c9098f197a4e75301a2a",
+      "sha256_bytes": "7eeea931b349f46c40f396d5aab790e82a24cf31fffa60e69b189f420a425fa0"
+    },
+    "frontend/src/workspaces/admin/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/workspaces/admin/AdminWorkspace.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "c74fa8ae14a054fb4d9ed110b440f56be4fdac4f",
+      "sha256_bytes": "bb7d4b01692db58f8c0e9bfc945a7d84aed39f748003bebaecf8aeb86919a95c"
+    },
+    "frontend/src/workspaces/auth/AuthPortalZone.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b4cd15b2fddd38005102186a65aad59d8aa04f6d",
+      "sha256_bytes": "6a2d28d5edbb44338161fa9fad01ae4a1b9054d1b0175badfa005451d224eeb3"
+    },
+    "frontend/src/workspaces/auth/LoginPage.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "fbe465a51f57ec9054d5477c0b7845066999528c",
+      "sha256_bytes": "1e024d23fb45248d595dc51f6d4f65b51dbd37d51a100186ef4226ade50a1c51"
+    },
+    "frontend/src/workspaces/board/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/workspaces/board/BoardWorkspace.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "6d2e0f575ae0af8ce69603bf937b09172866031a",
+      "sha256_bytes": "f79cf6c3f2fbe10efa3cb06f30e4fa1e48e1ab3a65392c1035136f28a09ea56f"
+    },
+    "frontend/src/workspaces/student/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/workspaces/student/StudentWorkspace.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "916ed9b059d1b87a87ae68ca979123bc101266ba",
+      "sha256_bytes": "773d14db7fb359c513c0ee81fba7a245b8fef4366a5667612a9bde8bd55d17f6"
+    },
+    "frontend/src/workspaces/teacher/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "frontend/src/workspaces/teacher/TeacherWorkspace.tsx": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "cd8f59c1ebe2152ce4ba3c6be34d6b6f0bc794bc",
+      "sha256_bytes": "660226cb080dfb820b004811a3e30c8e4817df9123ea7ed3382407223cbc2d53"
+    },
+    "frontend/tailwind.config.js": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "45aa2b4fd2ca3b76c86893fbe33110c9416109fa",
+      "sha256_bytes": "546fd8b16910a8aa586ae420caaf5ec7fc62d0d81d4456785162c9f50c0abb5a"
+    },
+    "frontend/tsconfig.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "6bfa73afc5e59a2a66ea0dd53ca9beaa93cd2f5d",
+      "sha256_bytes": "311de90e48985355be609921ecf4a879b4b9bb743586f93802eccf19152afa57"
+    },
+    "frontend/vite.config.ts": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "a0726f50d12ad6353fe3cf17e32dd5221f048fef",
+      "sha256_bytes": "470a36cb2e017842af6c5ca1d48f8c84eab612daaf5532e99d81d4834ec2ff6d"
+    },
+    "infra/ci-policy/Dockerfile.policy": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "1b930343951457931f17868a67ca6adb5c1a54f3",
+      "sha256_bytes": "6b8cbc307c99fa90a37ab8b4225edf865980b56e0bc94f3de308db172973c3c0"
+    },
+    "infra/ci-policy/bin/deploy-production": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/deploy-staging": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/package-candidate": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/run-review": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/run-tests": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/scan-candidate": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/scan-source": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/validate-review": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/verify-inputs": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/verify-production": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/verify-review-evidence": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/bin/verify-staging": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "412465504f629771fcdeded7717d5e2c7a4e2714",
+      "sha256_bytes": "3d502f2a59c4694488c5d5f94feffd0fe2eff3241deb72980a501f393bb436fe"
+    },
+    "infra/ci-policy/policy_cli.py": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b672507d62158087750daf7b82f878fdb6936ef1",
+      "sha256_bytes": "37c80e7580715c8c5db56d4222d81d65d15df1d37d934684cf47c5edee788aa3"
+    },
+    "mvnw": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "bd8896bf2217b46faa0291585e01ac1a3441a958",
+      "sha256_bytes": "cae96cef89ebea3531221f4ae17c23cf8edf67d00eae8306d4186ae1bbed4d02"
+    },
+    "mvnw.cmd": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "92450f93273470af42eeee491874afb2039b700a",
+      "sha256_bytes": "46eedb8419bd14fe70d5bb2916d7b6f51806e51b39d5b76a42610384ca929c1c"
+    },
+    "pom.xml": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "b5f7637e58dc7b2bada82c175995745a1b8b67d0",
+      "sha256_bytes": "6ac668a949948a153bd48afc460c3c252d936c454ccc39883930a3ba29c0f731"
+    },
+    "requests/TASK-US-012-BE/CR-US-012-001.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "5face449210fc6d93b3703953487af4402db26b4",
+      "sha256_bytes": "37bd9834fc38b12ddbc028a861d60e693a210b97da6d9e5282191b60b5785c83"
+    },
+    "reviews/REV-US-012-BIZ-001.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "7ef3c8c7ced54ba2d7117de368468da50670cae1",
+      "sha256_bytes": "c21faa02724eb56f724b03c9d6ab4c80f74a09504a042bd61bf2760221d077d3"
+    },
+    "reviews/REV-US-012-SEC-001.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "71368b17e64ff66349f64270e6659a41107382fa",
+      "sha256_bytes": "4b80b4e957a954c616bcdbbaa4758317b69f5f27b1783123c7aaf7f731c31e1f"
+    },
+    "runtime-config/agents-registry.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "8b181f2de0c32b6a016321fa17758aad313d3e3b",
+      "sha256_bytes": "1b612bfec17f78f6b67fed3cc35292c88484c19ec38ed3167813ae04c7fbb2da"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/DemoMultiLayerAuthenticationEngineApplication.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "5f7e53403a8d72ea4517f4f2c5180ed08ee734f0",
+      "sha256_bytes": "685b3f13fed0ff1dc7fabfda4d8bd54d2ba29a1b306e4c76c4a024c3835ff995"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/ServletInitializer.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "ba12d9c7a9207909b9bbe496a9c928b814cfa005",
+      "sha256_bytes": "31c3637eace36097c3f079aef74cf3d7ab5b0c703759c55bfee610f10146b171"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/config/SecurityConfig.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "d703d84429c4b4ab348d19fa691de27e6806ee8c",
+      "sha256_bytes": "a5a71e65d538309b681ec8fd836248f02b1cdb266bd3f14ac6c85f4860236da3"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/mocker/AuthShieldMockerEngine.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "9ac252f51d6c78269132135854b6d38b50b927df",
+      "sha256_bytes": "4e72f1d7737792566120abd2e1eada7f53e70a806092c16536ba9404e88f7537"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/mocker/MockerRestController.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "948c3c5fd852cb382a1a1676265091e5c220b3a7",
+      "sha256_bytes": "a6cf03d528531037248ef088d2f4a2613ce15eeffd3bd636fcecb86c2bef60e3"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/service/AuthShieldEngine.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "7b8b8635493928d1867dc01ec9fb750e3827cea0",
+      "sha256_bytes": "1298315c459778dd93b205b1946537366bc76b492fc48cb01a30d5667e42514d"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/web/PortalWebController.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "4f1d73ed646d64d1d736b1d4d3615348d0f210f2",
+      "sha256_bytes": "01a4ea1e86990544d89ada412752e2ac58b02672222dd01e603e23697a8d22f5"
+    },
+    "src/main/java/org/example/demomultilayerauthenticationengine/workflow/WorkflowController.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "803a2df71cf1e365e2a4d4059973d3ff40942867",
+      "sha256_bytes": "8660d616afb6c56c49bb61ea9786be8b9117031a3bb31772abbe76f7ede76bc9"
+    },
+    "src/main/resources/application.properties": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "f6aa450bb22fd4075adbb1fec9d5e49a7288ce53",
+      "sha256_bytes": "380625b2ce7d121217316499db6f7f96c9b16af34b50d083190c803325d82230"
+    },
+    "src/main/resources/static/css/akademi.css": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "27bd885fd98bf29a8fb8e3d1effa7bd4554f797f",
+      "sha256_bytes": "c618abd4f4f207484a629694fb742eeb6aff7363536c3e9eb45a41832f4e121a"
+    },
+    "src/main/resources/templates/login.html": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "0125483268a380214ea79a3308153ddfd82dda00",
+      "sha256_bytes": "61682e64b2aa49a4e690d527ecdf06dab4e70d3c6f781ddc1e2f5d7a5456ce74"
+    },
+    "src/main/resources/templates/portal.html": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "60de8494039ba61c9d0a3c2cfc79e6b58c7ba20f",
+      "sha256_bytes": "220301c0c6bb28f6315b0dc11a4524c2be64f0304d8004c6d4cc46fd21a08a3f"
+    },
+    "src/main/resources/templates/profile.html": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "a724f77abc9f4dcf56555046f0c114b9a991ba53",
+      "sha256_bytes": "55c0c363b1ce8c532ee74f9c668d01ae2635d879eff0980282745ab38affeb88"
+    },
+    "src/test/java/org/example/demomultilayerauthenticationengine/DemoMultiLayerAuthenticationEngineApplicationTests.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "241e778be280febda8449076419f577ef0710ba7",
+      "sha256_bytes": "3e7d340b83f6a81f07abbd47dafb3bb197a4e85af791b24b2e64d42394aadc60"
+    },
+    "src/test/java/org/example/demomultilayerauthenticationengine/acceptance/Us012GradesAcceptanceTest.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "0e4a24e4c42f4759acda1b2012ad2b0f5417ff60",
+      "sha256_bytes": "37916fb716220209062fe2564220e0fdc166f11ec9f19b0ff51c3db8c524037e"
+    },
+    "src/test/java/org/example/demomultilayerauthenticationengine/workflow/NegativeGatesTest.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "50ce0d0592956dba1620be2ef1fddbb0767dcfac",
+      "sha256_bytes": "289e8d3d13af92394e3f49b9cdc0a5ed83e8acd2e8bbc3f4b88c6f42577912af"
+    },
+    "test/README.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "fc953941628c0a88bf0b34f91407825356cf484d",
+      "sha256_bytes": "a402812302108ae509151b56aec3868209d07cd593a0b1ba33a09264f883e03d"
+    },
+    "test/e2e/specs/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/integration/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/performance/scenarios/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/postman/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/security/idor-tests/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/security/sod-checks/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/security/token-tampering/.gitkeep": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256_bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests/acceptance/test_us012_grades.py": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "0362d941b3268822c8bfe43c68444b4d1a205f76",
+      "sha256_bytes": "d16f720c6eec049a380a13800e7308f997c9622ffdfc72c2443dbea42aa4b6d7"
+    },
+    "tests/fixtures/us012_fixtures.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "567d2ecf19456a363092da49d6b12c47e8fdb397",
+      "sha256_bytes": "f9e53b0d0a4fcfd2cf48f4583c6ade7d05ab2bb00e66c2cb02fd313f0a15e7a1"
+    },
+    "tests/plans/US-012-test-plan.md": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "603791ea119154a8440e67a9bbb7228dba079d19",
+      "sha256_bytes": "3742a0def2d8850d891b2035dab8efeed2c955e2cb8818b848fd7da6070eca13"
+    },
+    "tools/mocker-java/ContractMockerServer.java": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "fcf0d804401a1cf4f84ee3208f394e6db5d12ba6",
+      "sha256_bytes": "24fdb04d0c3c40ece4461c973439401b25dfad1371904300c3066e7ad15da610"
+    },
+    "tools/mocker/contract_mocker.py": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "30c544e65700cd327446c42176c7793f5eefb187",
+      "sha256_bytes": "cc308a0a0ce732b62b7c58d9bf66621824c3f409deef55bfa1a81fd09d3fe095"
+    },
+    "tools/workflow_controller/controller.py": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "a4ec92e615fa41e0686a08da4ef011ff6e80c5b1",
+      "sha256_bytes": "c8499191a5d149c40c3a652cfcc2816a3ed398834e9847cae5c5820a8119dbbc"
+    },
+    "tools/workflow_controller/test_negative_gates.py": {
+      "mode": "100644",
+      "kind": "blob",
+      "git_oid": "d3c5e4fc2ca3cbfd1980019537b33c19738e5724",
+      "sha256_bytes": "db0381202f64cc6e44b12d89db5a84353d0dbf343caed699ee27ff086aab9a1c"
+    }
+  }
+}

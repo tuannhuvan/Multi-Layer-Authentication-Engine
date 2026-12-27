@@ -1,0 +1,26 @@
+plugins { id 'java' }
+repositories { mavenCentral() }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+sourceSets {
+ main { java { srcDirs = ['../app/src/main/java']; include '**/SecureApi.java'; include '**/MobileModel.java' }; resources { srcDirs = ['../app/src/main/assets'] } }
+ test { java { srcDirs = ['../app/src/test/java'] } }
+}
+dependencies { implementation 'org.json:json:20240303'; implementation 'com.squareup.okhttp3:okhttp:4.12.1'; testImplementation 'junit:junit:4.13.2'; testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.1' }
+dependencyLocking { lockAllConfigurations() }
+test { maxHeapSize = '192m'; testLogging { events 'passed', 'failed', 'skipped' } }
+tasks.register('liveProbe', JavaExec) {
+ dependsOn testClasses
+ classpath = sourceSets.test.runtimeClasspath
+ mainClass = 'vn.edu.authshield.mobilev3.LiveClientProbe'
+ maxHeapSize = '128m'
+}
+tasks.register('copyRuntimeDeps', Copy) {
+ from configurations.runtimeClasspath
+ into layout.buildDirectory.dir('runtime-deps')
+}
+tasks.register('liveWriteProbe', JavaExec) {
+ dependsOn testClasses
+ classpath = sourceSets.test.runtimeClasspath
+ mainClass = 'vn.edu.authshield.mobilev3.LiveWriteProbe'
+ maxHeapSize = '128m'
+}
