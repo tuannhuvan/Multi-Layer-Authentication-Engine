@@ -63,13 +63,16 @@ const AI_MASTERY_THRESHOLD = 80;
 
 const SUBJECT_LIST = [
   'Toán 12',
+  'Ngữ Văn 12',
+  'Tiếng Anh 12',
   'Vật Lý 12',
   'Hóa Học 12',
-  'Tiếng Anh 12',
-  'Ngữ Văn 12',
   'Sinh Học 12',
   'Lịch Sử 12',
   'Địa Lý 12',
+  'GDKT&PL 12',
+  'Tin học 12',
+  'Công nghệ 12',
 ];
 
 function parseCsvLine(line: string): string[] {

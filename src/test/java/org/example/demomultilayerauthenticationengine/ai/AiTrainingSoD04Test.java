@@ -88,5 +88,16 @@ class AiTrainingSoD04Test {
         var ocr = ai.gradeHandwrittenSolution("EX-MATH-01", "bai-lam.jpg", "", "Em tính ra 1", "hs_an", "HS001");
         assertEquals(true, ocr.get("ok"));
         assertTrue(String.valueOf(ocr.get("reply")).contains("Qwen2.5-VL"));
+
+        // 6. Subject-specific Grading Rubrics & Grade Scope (10/11/12) across all 11 THPT GDPT 2018 subjects
+        String vanRubric = ai.buildSubjectGradingRubric("Ngữ Văn 12", "Lớp 12");
+        assertTrue(vanRubric.contains("ẩn dụ") && vanRubric.contains("Lời văn"));
+        String toan11Rubric = ai.buildSubjectGradingRubric("Toán 11", ai.extractGradeLevel("Toán 11", "giới hạn lớp 11"));
+        assertTrue(toan11Rubric.contains("Lớp 11") && toan11Rubric.contains("KHÔNG dùng kiến thức vượt cấp") && toan11Rubric.contains("phương pháp"));
+        assertTrue(ai.buildSubjectGradingRubric("Tin học 11", "Lớp 11").contains("Python"));
+        assertTrue(ai.buildSubjectGradingRubric("GDKT&PL 12", "Lớp 12").contains("pháp luật"));
+        assertTrue(ai.buildSubjectGradingRubric("Công nghệ 12", "Lớp 12").contains("mạch điện"));
+        assertTrue(ai.buildSubjectGradingRubric("Lịch Sử 12", "Lớp 12").contains("mốc thời gian"));
+        assertTrue(ai.buildSubjectGradingRubric("Địa Lý 12", "Lớp 12").contains("Atlat"));
     }
 }

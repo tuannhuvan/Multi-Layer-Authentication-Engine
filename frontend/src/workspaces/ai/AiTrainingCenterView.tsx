@@ -537,7 +537,7 @@ export const AiTrainingCenterView: React.FC<AiTrainingCenterViewProps> = ({
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              Ollama Local ({runtime.ollama_online ? 'Online' : 'Fallback'})
+              Ollama Local ({runtime.ollama_online ? 'Online' : 'Offline'})
             </button>
             <button
               type="button"
@@ -843,12 +843,12 @@ export const AiTrainingCenterView: React.FC<AiTrainingCenterViewProps> = ({
                           </button>
                           <button
                             type="button"
-                            title="Giả lập model bị suy giảm điểm để kiểm chứng Regression Gate khóa nút Ký S3"
+                            title="Kiểm định Regression Gate (khóa nút Ký S3 khi điểm thấp hơn Production)"
                             onClick={() => handleRunBenchmark(m.modelId, true)}
                             className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
                           >
                             <ShieldAlert className="h-3 w-3" />
-                            Test Regression
+                            Kiểm định Gate
                           </button>
                           <button
                             type="button"

@@ -236,7 +236,6 @@ export const AiLearningProgressInsightsView: React.FC<AiLearningProgressInsights
         `Dạo này con ${activeStudent?.studentName || 'Nguyễn Hải An'} học trên Gia sư AI thế nào?`,
         'Con mình đang yếu phần nào nhất và cần ôn gì?',
         'Con nên thi đại học khối nào phù hợp nhất?',
-        'Cho tôi xem kết quả của HS002 (Test Anti-IDOR)',
       ]
     : [
         `Tổng hợp kết quả Gia sư AI gần đây của lớp ${activeClass?.classId || '12A1'}`,

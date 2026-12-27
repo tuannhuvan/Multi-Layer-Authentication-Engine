@@ -929,43 +929,31 @@ public class AiTrainingService {
         );
     }
 
-    private String tryCallLocalOllamaQwen3(String maskedPrompt, String scope) {
-        try {
-            HttpURLConnection conn = (HttpURLConnection) URI.create(config.getEndpoint()).toURL().openConnection();
-            conn.setRequestMethod("POST");
-            conn.setConnectTimeout(1500);
-            conn.setReadTimeout(25000);
-            conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+    private String buildRolePersonaSystemPrompt(String scope) {
+        String s = scope == null ? "STUDENT" : scope.toUpperCase(Locale.ROOT);
+        String liveStats = "Số liệu hệ thống hiện tại: " + examSets.size() + " bộ đề, " + examItems.size()
+            + " câu hỏi trong Kho Đề MySQL, " + models.size() + " phiên bản model trong Registry, "
+            + dpoPairs.size() + " cặp DPO kiểm duyệt.";
+        return switch (s) {
+            case "ADMIN" -> "Bạn là Kỹ sư Trợ lý MLOps & Bảo mật Hệ thống AuthShield-LMS hỗ trợ Quản trị viên (Admin). "
+                + liveStats
+                + " Hãy trả lời bằng tiếng Việt tự nhiên, chuyên nghiệp, súc tích (dưới 180 từ), hỗ trợ quản trị hệ thống, huấn luyện QLoRA/DPO, RAG Vector Index, bảo mật Zero Trust TCVN 11930 Cấp độ 3 và xử lý sự cố kỹ thuật.";
+            case "BOARD" -> "Bạn là Cố vấn Điều hành Giáo dục hỗ trợ Hiệu trưởng & Phó Hiệu trưởng (Ban Giám hiệu) trường THPT trên hệ thống AuthShield-LMS. "
+                + liveStats
+                + " Hãy trả lời bằng tiếng Việt trang trọng, súc tích, đi thẳng vào số liệu & giải pháp quản trị (chất lượng học tập các lớp 12A1/10A1, kế hoạch phụ đạo, kiểm duyệt ngân hàng đề và phê duyệt kép S3).";
+            case "TEACHER" -> "Bạn là Trợ giảng AI đồng hành cùng Giáo viên THPT trên hệ thống AuthShield-LMS. "
+                + liveStats
+                + " Hãy trả lời bằng tiếng Việt gần gũi, tôn trọng đồng nghiệp (xưng 'Trợ lý' và 'Thầy/Cô'), hỗ trợ soạn câu hỏi trắc nghiệm/tự luận nhanh, viết lời phê học sinh tinh tế, thiết kế giáo án phụ đạo theo điểm yếu của lớp.";
+            case "PARENT" -> "Bạn là Cố vấn Giáo dục AI đồng hành cùng Phụ huynh học sinh trên hệ thống AuthShield-LMS. "
+                + "Hãy trả lời bằng tiếng Việt ấm áp, lịch sự (xưng 'Thầy/Cô AI' và 'Phụ huynh'), giải thích dễ hiểu tình hình học của con, tư vấn cách đồng hành tại nhà không gây áp lực và định hướng khối thi phù hợp. Chỉ trao đổi về đúng con của phụ huynh (tuân thủ Anti-IDOR).";
+            default -> "Bạn là Thầy/Cô Gia sư AI tận tâm, gần gũi của AuthShield-LMS. "
+                + "Hãy trả lời bằng tiếng Việt ấm áp (xưng 'Thầy' và 'em'), giải thích bản chất dễ hiểu, gợi mở Socrates và động viên tinh thần học tập cho học sinh.";
+        };
+    }
 
-            Map<String, Object> payload = Map.of(
-                "model", config.getModel(),
-                "stream", false,
-                "messages", List.of(
-                    Map.of("role", "system", "content", "Bạn là Trợ lý AI AuthShield-LMS chạy model local Qwen3-8B cho phân hệ " + scope + ". Trả lời ngắn gọn, chính xác bằng tiếng Việt."),
-                    Map.of("role", "user", "content", maskedPrompt)
-                )
-            );
-            byte[] jsonBytes = objectMapper.writeValueAsBytes(payload);
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(jsonBytes);
-            }
-            if (conn.getResponseCode() == 200) {
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                    JsonNode root = objectMapper.readTree(sb.toString());
-                    String content = root.path("message").path("content").asString("");
-                    if (!content.isBlank()) {
-                        return content.replaceAll("(?s)<think>.*?</think>\\s*", "").trim();
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-            // Ollama chưa bật trên máy local -> dùng fallback tất định
-        }
-        return null;
+    private String tryCallLocalOllamaQwen3(String maskedPrompt, String scope) {
+        String systemPrompt = buildRolePersonaSystemPrompt(scope);
+        return tryCallLocalTeacherOllama(maskedPrompt, systemPrompt);
     }
 
     private String buildDeterministicFallbackReply(String maskedPrompt, String scope) {
@@ -1263,37 +1251,44 @@ public class AiTrainingService {
         }
 
         // 4. Học sinh muốn lấy đề bài mới / chọn chủ đề cụ thể
-        boolean wantsExercise = "NEXT_EXAM".equalsIgnoreCase(action)
+        boolean explicitExerciseRequest = "NEXT_EXAM".equalsIgnoreCase(action)
             || lower.contains("bài tập") || lower.contains("bai tap") || lower.contains("cho đề")
+            || lower.contains("cho em đề") || lower.contains("cho mình đề")
             || lower.contains("luyện") || lower.contains("luyen") || lower.contains("bài tiếp")
-            || lower.contains("đề khác") || lower.contains("trắc nghiệm") || lower.contains("tự luận")
-            || lower.contains("tích phân") || lower.contains("tich phan")
-            || lower.contains("oxyz") || lower.contains("hình học")
-            || lower.contains("dao động") || lower.contains("vật lý");
+            || lower.contains("đề khác") || lower.contains("trắc nghiệm") || lower.contains("tự luận");
 
-        if (wantsExercise || currentExam == null) {
+        // 4B. TEACHER PERSONA ROUTER: Xử lý tự nhiên như 1 NGƯỜI GIÁO VIÊN THẬT cho mọi câu hỏi NGOÀI đề bài
+        // (chào hỏi, tâm sự áp lực/mất gốc, hỏi bản chất kiến thức, mẹo học, cách làm bài thi...)
+        boolean isTeacherFreeTalk = !explicitExerciseRequest && isTeacherConversationalIntent(raw, lower, currentExam);
+        if (isTeacherFreeTalk) {
+            String resolvedStudent = (studentCode != null && !studentCode.isBlank()) ? studentCode : "HS001";
+            Map<String, Object> teacherReply = buildTeacherPersonaReply(raw, lower, currentExam, resolvedStudent, username);
+            return teacherReply;
+        }
+
+        if (explicitExerciseRequest || currentExam == null) {
             ExamKnowledgeItem picked = pickBestMatchingExam(lower, activeExamId);
             if (picked != null) {
                 String intro = "MULTIPLE_CHOICE".equals(picked.questionType)
-                    ? "Tuyệt luôn! Mình vừa rút ngay 1 câu **Trắc nghiệm** trong kho đề Hiệu Trưởng đã train cho bạn đây. Bạn chọn đáp án A, B, C hoặc D ở ngay bên dưới nhé, nếu bí cứ nhắn **\"gợi ý\"** nha!"
-                    : "Ok luôn bạn ơi! Mình gửi bạn 1 bài **Tự luận giải viết** chuẩn từ kho đề đã train nè. Bạn cứ giải rồi nhắn đáp án hoặc bài làm cho mình chấm, cần hỗ trợ thì nhắn **\"gợi ý\"** bất cứ lúc nào nhé!";
+                    ? "Được luôn em! Thầy vừa chọn cho em 1 câu **Trắc nghiệm** sát trình độ trong kho đề của trường. Em chọn A, B, C hoặc D ở khung bên trái nhé — chỗ nào vướng cứ hỏi thầy như trên lớp!"
+                    : "Ok em! Thầy gửi em 1 bài **Tự luận** để rèn cách trình bày nhé. Em cứ nháp rồi gửi đáp số (hoặc chụp ảnh bài viết tay) cho thầy chấm, cần gợi mở từng bước cứ nhắn **\"gợi ý\"** nha!";
                 Map<String, Object> res = new LinkedHashMap<>();
                 res.put("ok", true);
                 res.put("blocked", false);
                 res.put("intent", "ASSIGN_EXAM");
                 res.put("exam", picked);
                 res.put("reply", intro);
-                res.put("rag_citation", "Kho đề Qwen3-8B (" + picked.id + " · Mức hiểu AI: " + picked.overallMastery + "%)");
+                res.put("rag_citation", "Thầy/Cô Gia sư AI Qwen3-8B (" + picked.id + " · Mức hiểu AI: " + picked.overallMastery + "%)");
                 return res;
             }
         }
 
         // 5. Học sinh đang gửi đáp án / bài làm cho đề hiện tại (Trắc nghiệm hoặc Tự luận)
-        if (currentExam != null) {
+        if (currentExam != null && looksLikeExamAnswer(raw, lower, currentExam)) {
             boolean isCorrect = checkStudentAnswer(raw, currentExam);
             String resolvedStudent = (studentCode != null && !studentCode.isBlank()) ? studentCode : "HS001";
             String aiNote = isCorrect
-                ? "Bạn đã làm đúng chuyên đề " + currentExam.topic + "! Tiếp tục thử sức câu vận dụng cao hơn nhé."
+                ? "Em đã làm rất tốt chuyên đề " + currentExam.topic + "! Thầy khen tinh thần tự học của em nhé."
                 : (currentExam.commonMistake != null && !currentExam.commonMistake.isBlank()
                     ? currentExam.commonMistake
                     : currentExam.solvingHints);
@@ -1313,26 +1308,323 @@ public class AiTrainingService {
             res.put("student_profile", getStudentWeaknessProfile(resolvedStudent));
             if (isCorrect) {
                 if (savedToProgress) {
-                    res.put("reply", "🎉 Chúc mừng bạn! Chuẩn không cần chỉnh luôn! Đáp án **" + currentExam.finalAnswer + "** hoàn toàn chính xác!\n\n👏 Đã ghi nhận vào **tiến trình cá nhân hóa** của bạn ở chuyên đề **" + currentExam.topic + "**. Nhắn **\"bài tiếp\"** hoặc chuyển sang câu tiếp theo để luyện tiếp nhé!");
+                    res.put("reply", "🎉 Giỏi lắm em! Đáp án **" + currentExam.finalAnswer + "** hoàn toàn chính xác!\n\n👏 Thầy đã ghi nhận kết quả này vào **tiến trình cá nhân hóa** chuyên đề **" + currentExam.topic + "**. Em muốn thầy ra **\"bài tiếp\"** nâng độ khó lên một chút hay có chỗ nào còn băn khoăn muốn hỏi thêm không?");
                 } else {
-                    res.put("reply", "✅ Đáp án **" + currentExam.finalAnswer + "** chính xác rồi! Tuy nhiên, vì bạn đã **xem cách giải trước khi chọn đáp án đúng**, kết quả câu này **KHÔNG được lưu vào tiến trình cá nhân hóa** nhé.\n\n💪 Hãy tự giải câu tiếp theo không cần xem lời giải để tích điểm tiến trình nào!");
+                    res.put("reply", "✅ Đáp án **" + currentExam.finalAnswer + "** đúng rồi em! Vì em đã **xem cách giải trước khi chọn đáp án đúng** nên câu này thầy chưa tính vào tiến trình cá nhân hóa nhé.\n\n💪 Quan trọng là em đã hiểu cách làm — thử tự giải câu tiếp theo không cần xem lời giải để ghi điểm tiến trình nào!");
                 }
             } else {
                 String mistakeNote = (currentExam.commonMistake != null && !currentExam.commonMistake.isBlank())
                     ? currentExam.commonMistake
-                    : "Bạn kiểm tra lại dấu và các bước thay số ở phép tính cuối nhé.";
+                    : "Em kiểm tra lại dấu và các bước biến đổi ở phần cuối nhé.";
+                String gradeScope = extractGradeLevel(currentExam.subject, lower);
+                String subjectFocus = buildShortSubjectCorrectionHeader(currentExam.subject);
                 String progressNote = savedToProgress
                     ? ""
-                    : "\n\n⚠️ *(Lưu ý: Câu này đã xem cách giải trước nên kết quả không được lưu vào tiến trình.)*";
-                res.put("reply", "Hơi tiếc một chút bạn ơi, đáp án bạn gửi (**" + raw + "**) chưa khớp với kết quả chuẩn rồi 😅\n\n🔍 **Lỗi sai thường gặp cần kiểm tra lại:** " + mistakeNote + "\n\n💡 **Gợi ý nhỏ:** " + currentExam.solvingHints + progressNote + "\n\nBạn thử tính lại rồi gửi đáp án mới nha!");
+                    : "\n\n⚠️ *(Lưu ý: Câu này đã xem cách giải trước nên kết quả không lưu vào tiến trình.)*";
+                res.put("reply", "Chưa khớp một chút rồi em ơi (**" + raw + "**), thầy sửa bài theo đúng trọng tâm **" + currentExam.subject + " (" + gradeScope + ")** và cách giải chuẩn của nhà trường nhé:\n\n"
+                    + "📐 **Tiêu chí sửa bài (" + currentExam.subject + "):** " + subjectFocus + "\n"
+                    + "🔍 **Điểm cần sửa ngay:** " + mistakeNote + "\n"
+                    + "💡 **Gợi ý theo đề nhà trường:** " + currentExam.solvingHints + "\n"
+                    + "📘 **Khung cách giải chuẩn:** " + currentExam.solvingMethod + progressNote + "\n\n"
+                    + "Em đối chiếu lại rồi gửi đáp án mới cho thầy chấm tiếp nhé!");
             }
             res.put("rag_citation", savedToProgress
-                ? "Chấm tự động đối chiếu Ground Truth (" + currentExam.id + ") · Đã lưu tiến trình MySQL"
-                : "Chấm đối chiếu (" + currentExam.id + ") · Không lưu tiến trình (đã xem cách giải trước)");
+                ? "Thầy/Cô Gia sư AI chấm đối chiếu (" + currentExam.id + ") · Đã lưu tiến trình MySQL"
+                : "Thầy/Cô Gia sư AI đối chiếu (" + currentExam.id + ") · Không lưu tiến trình (đã xem giải trước)");
             return res;
         }
 
-        return chatWithQwen3Local(raw, "STUDENT", username, studentCode);
+        // 6. Mọi câu hỏi mở khác -> Trả lời hoàn toàn tự nhiên như người giáo viên thật!
+        String resolvedStudent = (studentCode != null && !studentCode.isBlank()) ? studentCode : "HS001";
+        return buildTeacherPersonaReply(raw, lower, currentExam, resolvedStudent, username);
+    }
+
+    private boolean isTeacherConversationalIntent(String raw, String lower, ExamKnowledgeItem currentExam) {
+        if (lower.isEmpty()) return false;
+        // Chào hỏi / cảm ơn / trò chuyện tự nhiên
+        if (lower.startsWith("chào") || lower.startsWith("chao") || lower.equals("hi") || lower.equals("hello")
+            || lower.contains("cảm ơn") || lower.contains("cam on") || lower.contains("thank")
+            || lower.contains("thầy ơi") || lower.contains("cô ơi") || lower.contains("thay oi") || lower.contains("co oi")) {
+            return !looksLikeExamAnswer(raw, lower, currentExam);
+        }
+        // Tâm sự / áp lực / mất gốc / phương pháp học / kế hoạch ôn thi
+        if (lower.contains("mệt") || lower.contains("chán") || lower.contains("nản") || lower.contains("áp lực")
+            || lower.contains("sợ thi") || lower.contains("lo lắng") || lower.contains("mất gốc")
+            || lower.contains("lộ trình") || lower.contains("cách học") || lower.contains("mẹo nhớ")
+            || lower.contains("học thuộc") || lower.contains("phân bổ thời gian") || lower.contains("ôn thi")
+            || lower.contains("nên học gì") || lower.contains("nên thi khối")) {
+            return true;
+        }
+        // Hỏi bản chất kiến thức / giải thích / ứng dụng ngoài đời / so sánh
+        if (lower.contains("tại sao") || lower.contains("tai sao") || lower.contains("vì sao") || lower.contains("vi sao")
+            || lower.contains("là gì") || lower.contains("la gi") || lower.contains("để làm gì")
+            || lower.contains("ứng dụng") || lower.contains("giải thích") || lower.contains("khác nhau")
+            || lower.contains("bản chất") || lower.contains("công thức") || lower.contains("dạy em")
+            || lower.contains("hướng dẫn") || raw.contains("?")) {
+            return true;
+        }
+        return false;
+    }
+
+    private boolean looksLikeExamAnswer(String raw, String lower, ExamKnowledgeItem exam) {
+        if (exam == null) return false;
+        if ("MULTIPLE_CHOICE".equals(exam.questionType)) {
+            if (lower.matches("^[abcd]([.\\s].*)?$") || lower.startsWith("đáp án ") || lower.startsWith("chọn ")) {
+                return true;
+            }
+            return raw.length() <= 18 && checkStudentAnswer(raw, exam);
+        }
+        // ESSAY: ngắn gọn có số/phân số/dấu = hoặc từ khóa đáp án
+        if (lower.contains("đáp án") || lower.contains("kết quả") || lower.contains("=")) return true;
+        return raw.length() <= 24 && raw.matches(".*[0-9].*");
+    }
+
+    public String extractGradeLevel(String subject, String lowerPrompt) {
+        String combined = ((subject != null ? subject : "") + " " + (lowerPrompt != null ? lowerPrompt : "")).toLowerCase(Locale.ROOT);
+        if (combined.contains("10") || combined.contains("lớp 10")) return "Lớp 10";
+        if (combined.contains("11") || combined.contains("lớp 11")) return "Lớp 11";
+        return "Lớp 12";
+    }
+
+    public String buildSubjectGradingRubric(String subject, String gradeLevel) {
+        String s = subject == null ? "" : subject.toLowerCase(Locale.ROOT);
+        String scopeRule = "Phạm vi bắt buộc: " + gradeLevel + " (GDPT 2018) — TUYỆT ĐỐI KHÔNG dùng kiến thức vượt cấp.";
+        if (s.contains("văn") || s.contains("van")) {
+            return scopeRule + " Tiêu chí sửa bài Ngữ Văn: (1) Bố cục Mở–Thân–Kết & hệ thống luận điểm rõ ràng; "
+                + "(2) Lời văn, cách diễn đạt, mạch liên kết câu & gợi ý câu viết giàu hình ảnh hơn; "
+                + "(3) Phân tích nghệ thuật & biện pháp tu từ (ẩn dụ, hoán dụ, so sánh, nhân hóa, điệp ngữ, tương phản); "
+                + "(4) Dẫn chứng thực tế & bài học nhận thức.";
+        }
+        if (s.contains("địa") || s.contains("dia ")) {
+            return scopeRule + " Tiêu chí sửa bài Địa Lý: (1) Kỹ năng khai thác Atlat / bảng số liệu & chọn đúng loại biểu đồ (tròn, miền, cột, đường, kết hợp); "
+                + "(2) Phân tích nhân tố tự nhiên – kinh tế – xã hội & quan hệ nhân quả theo vùng kinh tế.";
+        }
+        if (s.contains("vật lý") || s.contains("vat ly") || s.contains("lý") || s.contains("ly")) {
+            return scopeRule + " Tiêu chí sửa bài Vật Lý: (1) Tóm tắt giả thiết & đổi chuẩn đơn vị SI (g→kg, cm→m); "
+                + "(2) Công thức vật lý gốc; (3) Nhận diện trường hợp đặc biệt (VD: Δt=T/2 ⇒ S=2A); (4) Đơn vị kết quả.";
+        }
+        if (s.contains("hóa") || s.contains("hoa")) {
+            return scopeRule + " Tiêu chí sửa bài Hóa Học: (1) Nhận diện nhóm chức / bản chất phản ứng; "
+                + "(2) Phương trình hóa học & cân bằng; (3) Số mol, bảo toàn khối lượng / bảo toàn electron; (4) Chất dư & kết luận.";
+        }
+        if (s.contains("anh") || s.contains("english")) {
+            return scopeRule + " Tiêu chí sửa bài Tiếng Anh: (1) Dấu hiệu nhận diện ngữ pháp / thì / cấu trúc câu; "
+                + "(2) Loại trừ phương án nhiễu; (3) Collocation / từ vựng trong ngữ cảnh.";
+        }
+        if (s.contains("sinh")) {
+            return scopeRule + " Tiêu chí sửa bài Sinh Học: (1) Cơ chế / nguyên tắc cốt lõi (bổ sung, bán bảo toàn, quy luật di truyền, tiến hóa, sinh thái); "
+                + "(2) Sơ đồ lai / công thức tính nhanh & từ khóa chấm điểm.";
+        }
+        if (s.contains("sử") || s.contains("su ")) {
+            return scopeRule + " Tiêu chí sửa bài Lịch Sử: (1) Bối cảnh & mốc thời gian chính xác; "
+                + "(2) Nguyên nhân chủ quan/khách quan – Diễn biến trọng tâm; (3) Kết quả, ý nghĩa lịch sử & bài học kinh nghiệm.";
+        }
+        if (s.contains("địa") || s.contains("dia ")) {
+            return scopeRule + " Tiêu chí sửa bài Địa Lý: (1) Kỹ năng khai thác Atlat / bảng số liệu & chọn đúng loại biểu đồ (tròn, miền, cột, đường, kết hợp); "
+                + "(2) Phân tích nhân tố tự nhiên – kinh tế – xã hội & quan hệ nhân quả theo vùng kinh tế.";
+        }
+        if (s.contains("kinh tế") || s.contains("pháp luật") || s.contains("gdkt") || s.contains("gdcd")) {
+            return scopeRule + " Tiêu chí sửa bài GDKT&PL: (1) Xác định khái niệm kinh tế (cung–cầu, lạm phát, ngân sách) hoặc chủ thể/hành vi pháp lý; "
+                + "(2) Căn cứ quy định pháp luật hiện hành; (3) Đánh giá đúng/sai, trách nhiệm pháp lý & cách ứng xử phù hợp.";
+        }
+        if (s.contains("tin học") || s.contains("tin hoc") || s.contains("python") || s.contains("sql")) {
+            return scopeRule + " Tiêu chí sửa bài Tin học: (1) Phân tích Input/Output & thuật toán (Python, SQL, HTML/CSS, Mạng máy tính); "
+                + "(2) Chỉ rõ dòng lỗi cú pháp hoặc lỗi logic; (3) Đề xuất đoạn code sửa chuẩn, dễ hiểu đúng phạm vi THPT.";
+        }
+        if (s.contains("công nghệ") || s.contains("cong nghe")) {
+            return scopeRule + " Tiêu chí sửa bài Công nghệ (Công nghiệp & Nông nghiệp): (1) Nguyên lý kỹ thuật / mạch điện / bản vẽ kỹ thuật hoặc quy trình trồng trọt/chăn nuôi công nghệ cao; "
+                + "(2) Tiêu chuẩn an toàn kỹ thuật; (3) Ứng dụng thực tế.";
+        }
+        return scopeRule + " Tiêu chí sửa bài Toán học: (1) Điều kiện xác định / Giả thiết; "
+            + "(2) Chọn đúng phương pháp & công thức chuẩn của nhà trường; (3) Kiểm tra từng bước biến đổi, đổi cận, xét dấu; (4) Kết luận & chỉ rõ bẫy sai dấu.";
+    }
+
+    private String buildShortSubjectCorrectionHeader(String subject) {
+        String s = subject == null ? "" : subject.toLowerCase(Locale.ROOT);
+        if (s.contains("văn") || s.contains("van")) {
+            return "Bố cục luận điểm → Lời văn & diễn đạt → Biện pháp tu từ (ẩn dụ, hoán dụ, so sánh, điệp ngữ) → Dẫn chứng.";
+        }
+        if (s.contains("địa")) {
+            return "Khai thác Atlat/số liệu & chọn đúng biểu đồ → Phân tích nhân quả tự nhiên – kinh tế.";
+        }
+        if (s.contains("lý") || s.contains("ly")) {
+            return "Đổi đơn vị SI → Công thức vật lý gốc → Mẹo trường hợp đặc biệt → Kiểm tra đơn vị kết quả.";
+        }
+        if (s.contains("hóa") || s.contains("hoa")) {
+            return "Bản chất phản ứng/nhóm chức → Cân bằng phương trình → Bảo toàn khối lượng/electron → Kết luận.";
+        }
+        if (s.contains("anh")) {
+            return "Dấu hiệu ngữ pháp/thì → Cấu trúc chuẩn → Loại trừ phương án nhiễu.";
+        }
+        if (s.contains("sinh")) {
+            return "Cơ chế sinh học cốt lõi → Sơ đồ lai/công thức → Từ khóa chấm điểm.";
+        }
+        if (s.contains("sử")) {
+            return "Mốc thời gian & bối cảnh → Nguyên nhân chủ quan/khách quan → Ý nghĩa lịch sử.";
+        }
+        if (s.contains("địa")) {
+            return "Khai thác Atlat/số liệu & chọn đúng biểu đồ → Phân tích nhân quả tự nhiên – kinh tế.";
+        }
+        if (s.contains("kinh tế") || s.contains("pháp luật") || s.contains("gdkt")) {
+            return "Xác định hành vi/khái niệm → Căn cứ pháp luật → Trách nhiệm pháp lý & ứng xử.";
+        }
+        if (s.contains("tin học") || s.contains("tin hoc")) {
+            return "Phân tích thuật toán/Input-Output → Chỉ rõ dòng lỗi cú pháp/logic → Sửa code chuẩn.";
+        }
+        if (s.contains("công nghệ") || s.contains("cong nghe")) {
+            return "Nguyên lý kỹ thuật/mạch điện/quy trình → An toàn kỹ thuật → Ứng dụng thực tế.";
+        }
+        return "Điều kiện xác định → Phương pháp chuẩn của trường → Từng bước biến đổi & dấu → Kết luận.";
+    }
+
+    private Map<String, Object> buildTeacherPersonaReply(String raw, String lower, ExamKnowledgeItem currentExam,
+                                                         String studentCode, String username) {
+        Map<String, Object> prof = getStudentWeaknessProfile(studentCode);
+        String studentName = String.valueOf(prof.getOrDefault("studentName", "em"));
+        String weakTopic = String.valueOf(prof.getOrDefault("weakestTopic", "Hình học không gian Oxyz"));
+        Object weakPct = prof.getOrDefault("weakestMastery", 65);
+        String recBlock = String.valueOf(prof.getOrDefault("recommendedBlockSummary", "Khối A01 phù hợp nhất."));
+
+        String inferredSubject = currentExam != null ? currentExam.subject
+            : (lower.contains("văn") || lower.contains("ẩn dụ") || lower.contains("hoán dụ") || lower.contains("nghị luận") ? "Ngữ Văn 12"
+            : lower.contains("lý") || lower.contains("dao động") || lower.contains("sóng") ? "Vật Lý 12"
+            : lower.contains("hóa") || lower.contains("este") ? "Hóa Học 12"
+            : lower.contains("anh") || lower.contains("ngữ pháp") ? "Tiếng Anh 12"
+            : lower.contains("sinh") || lower.contains("adn") ? "Sinh Học 12"
+            : lower.contains("lịch sử") || lower.contains("cách mạng") ? "Lịch Sử 12"
+            : lower.contains("địa lý") || lower.contains("atlat") || lower.contains("biểu đồ") ? "Địa Lý 12"
+            : lower.contains("gdkt") || lower.contains("pháp luật") || lower.contains("kinh tế") ? "GDKT&PL 12"
+            : lower.contains("tin học") || lower.contains("python") || lower.contains("sql") || lower.contains("thuật toán") ? "Tin học 12"
+            : lower.contains("công nghệ") || lower.contains("mạch điện") || lower.contains("3 pha") ? "Công nghệ 12"
+            : "Toán 12");
+        String gradeLevel = extractGradeLevel(inferredSubject, lower);
+        String rubric = buildSubjectGradingRubric(inferredSubject, gradeLevel);
+
+        // Ưu tiên gọi model Giáo viên trên Ollama local (authshield-teacher / qwen3:8b) kèm Rubric từng môn + Gợi ý/Cách giải chuẩn của Nhà trường
+        String teacherContext = "Học sinh đang trò chuyện tên là " + studentName + " (mã " + studentCode + "). "
+            + "Môn hiện tại: " + inferredSubject + " (" + gradeLevel + "). "
+            + rubric + " "
+            + "Điểm yếu lớn nhất hiện tại: " + weakTopic + " (" + weakPct + "%). "
+            + "Định hướng khối thi: " + recBlock + ". "
+            + (currentExam != null
+                ? "CỐT LÕI ĐỀ NHÀ TRƯỜNG ĐANG GHIM [" + currentExam.id + " - " + currentExam.topic + "]: "
+                  + "Đề bài: " + currentExam.problemStatement
+                  + " | Gợi ý chuẩn của trường: " + currentExam.solvingHints
+                  + " | Cách giải chuẩn của trường: " + currentExam.solvingMethod
+                  + " (BẮT BUỘC bám sát gợi ý & cách giải này khi sửa bài!). "
+                : "")
+            + "Hãy trả lời như một người Thầy/Cô giáo THPT Việt Nam tận tâm, đúng trọng tâm cấu trúc bài làm của môn " + inferredSubject + ", ngắn gọn dưới 190 từ.";
+
+        String liveReply = tryCallLocalTeacherOllama(scrubPii(raw), teacherContext);
+        if (liveReply != null) {
+            Map<String, Object> res = new LinkedHashMap<>();
+            res.put("ok", true);
+            res.put("blocked", false);
+            res.put("intent", "TEACHER_CONVERSATION");
+            res.put("reply", liveReply);
+            res.put("rag_citation", "Thầy/Cô Gia sư AI · Qwen3-8B Local Teacher Persona (Ollama Live)");
+            return res;
+        }
+
+        // Fallback sư phạm giàu cảm xúc & kiến thức khi Ollama chưa bật
+        String reply;
+        if (lower.contains("mệt") || lower.contains("chán") || lower.contains("nản") || lower.contains("áp lực") || lower.contains("sợ thi") || lower.contains("lo lắng")) {
+            reply = "Thầy hiểu cảm giác của **" + studentName + "** lúc này lắm. Giai đoạn ôn thi ai cũng có những buổi thấy ngợp và mệt — điều đó cho thấy em rất cố gắng và có trách nhiệm với bản thân.\n\n"
+                + "Tối nay mình làm nhẹ nhàng thôi nhé:\n"
+                + "• Em đứng dậy uống một cốc nước, nghỉ mắt 5–10 phút đã.\n"
+                + "• Đừng cố ôm cả chương dài — chỉ cần làm gọn **2–3 câu nhẹ ở phần `" + weakTopic + "` (" + weakPct + "%)** là quá giỏi rồi!\n\n"
+                + "Em đang thấy môn nào làm mình căng thẳng nhất? Kể thầy nghe để thầy gỡ cùng em nhé 😊";
+        } else if (lower.contains("mất gốc") || lower.contains("lộ trình") || lower.contains("cách học") || lower.contains("ôn thi") || lower.contains("nên học gì")) {
+            reply = "Đừng lo nhé **" + studentName + "**, chỉ cần ôn đúng trọng tâm là điểm tăng rất nhanh! Dựa trên hồ sơ học tập của riêng em, thầy vạch lộ trình 3 bước gọn gàng:\n\n"
+                + "1. **Ưu tiên số 1 (Gỡ lỗ hổng ngay)**: Tập trung 15 phút/ngày vào chuyên đề **" + weakTopic + "** (hiện đang ở mức `" + weakPct + "%`).\n"
+                + "2. **Chắc điểm Nhận biết – Thông hiểu**: Làm Bộ Đề 15 phút ở chế độ **Làm theo Bộ Đề** để rèn tốc độ và không mất điểm câu dễ.\n"
+                + "3. **Ghi sổ lỗi sai 1 dòng**: Mỗi câu làm sai chỉ cần ghi đúng 1 lý do sai (nhầm dấu, quên điều kiện...).\n\n"
+                + "Em muốn thầy giảng lại kiến thức nền của **" + weakTopic + "** trước hay làm thử 1 câu khởi động nhẹ nào?";
+        } else if (lower.contains("khối") || lower.contains("đại học") || lower.contains("ngành")) {
+            reply = "🎓 Thầy vừa xem lại toàn bộ hồ sơ điểm và kết quả luyện tập của **" + studentName + "**:\n\n"
+                + "• " + recBlock + "\n"
+                + "• Để bứt phá điểm tổ hợp này, em chỉ cần đẩy phần **" + weakTopic + "** từ `" + weakPct + "%` lên trên `85%` là rất vững!\n\n"
+                + "Em đang thích ngành học nào (CNTT, Kinh tế, Y Dược hay Kỹ thuật)? Kể thầy nghe để thầy tư vấn kỹ hơn nhé!";
+        } else if (lower.contains("tích phân") && (lower.contains("là gì") || lower.contains("để làm gì") || lower.contains("ứng dụng") || lower.contains("bản chất") || lower.contains("tại sao"))) {
+            reply = "Câu hỏi rất hay **" + studentName + "**! Nói thật gần gũi: **Tích phân là phép cộng dồn vô số lát cắt siêu nhỏ lại thành một tổng lớn**.\n\n"
+                + "• **Ngoài đời sống**: Đồng hồ xe máy cộng dồn tốc độ theo từng khoảnh khắc để ra quãng đường chạy được; kỹ sư dùng tích phân tính thể tích mái vòm cong và cầu đường.\n"
+                + "• **Khi đi thi**: Em cứ nhớ quy tắc vàng đặt `u` khi tích phân từng phần là **\"Nhất log – Nhì đa – Tam lượng – Tứ mũ\"**.\n\n"
+                + "Cách hiểu này em thấy dễ hình dung hơn chưa? Có muốn thầy lấy 1 ví dụ cực dễ để em áp dụng thử không?";
+        } else if (lower.contains("công thức") || lower.contains("mẹo nhớ") || lower.contains("học thuộc")) {
+            reply = "Bí quyết của thầy để nhớ công thức lâu mà không cần học vẹt đây em:\n\n"
+                + "• **Gắn với hình ảnh / câu chuyện**: VD Con lắc đơn `T = 2π√(l/g)` (dây càng dài *l* thì đung đưa càng chậm -> *T* lớn); Bước sóng `λ = v·T = v/f` giống hệt `s = v·t`.\n"
+                + "• **Nhớ theo bẫy hay sai**: Bất phương trình mũ cơ số `< 1` phải **đổi chiều**; Khoảng cách Oxyz luôn có **trị tuyệt đối ở tử** và **căn bậc hai ở mẫu**.\n"
+                + "• **Viết tay áp dụng ngay 2 lần** thay vì đọc nhẩm 20 lần.\n\n"
+                + "Em đang hay quên công thức của chương nào? Nói tên chương thầy bày mẹo nhớ riêng trong 30 giây cho!";
+        } else if (lower.contains("phân bổ thời gian") || lower.contains("hết giờ") || lower.contains("phòng thi")) {
+            reply = "Vào phòng thi trắc nghiệm em áp dụng chiến thuật **3 lượt quét** của thầy nhé:\n\n"
+                + "• **Lượt 1 (20 phút đầu)**: Giải mạch các câu Nhận biết & Thông hiểu. Câu nào đọc 30 giây chưa thấy hướng -> đánh dấu bỏ qua ngay, tuyệt đối không sa lầy!\n"
+                + "• **Lượt 2 (20 phút tiếp)**: Quay lại giải các câu Vận dụng 2–3 bước.\n"
+                + "• **Lượt 3 (10 phút cuối)**: Xử lý câu Vận dụng cao + **soi lại phiếu tô đáp án** để không bị tô lệch dòng.\n\n"
+                + "Em muốn thử luyện phản xạ với một Bộ Đề 15 phút ngay bây giờ không?";
+        } else if (lower.startsWith("chào") || lower.startsWith("chao") || lower.equals("hi") || lower.equals("hello")) {
+            reply = "Chào **" + studentName + "**! Hôm nay đi học trên lớp thế nào em? 😊\n\n"
+                + "Em có thể trò chuyện với thầy về bất cứ điều gì liên quan đến việc học:\n"
+                + "• Hỏi lại **bản chất một khái niệm** trên lớp thầy cô giảng hơi nhanh.\n"
+                + "• Xin **mẹo nhớ công thức**, **lộ trình ôn thi** hoặc tâm sự khi thấy căng thẳng.\n"
+                + "• Hoặc bảo thầy ra bài luyện phần **" + weakTopic + "** (phần em đang cần cải thiện nhất).\n\n"
+                + "Hôm nay em muốn bắt đầu từ đâu nào?";
+        } else if (lower.contains("cảm ơn") || lower.contains("cam on") || lower.contains("thank")) {
+            reply = "Không có gì đâu **" + studentName + "**! Thầy luôn ở đây đồng hành cùng em 24/7. Em cứ giữ tinh thần chủ động hỏi bài như thế này là tiến bộ cực nhanh đó — cần hỏi thêm gì cứ nhắn thầy nhé 😊";
+        } else {
+            reply = "Thầy nghe **" + studentName + "** hỏi về *\"" + scrubPii(raw) + "\"* rồi nhé!\n\n"
+                + "• Để hiểu thật chắc vấn đề này, em hãy tách làm 2 bước: **(1)** Nắm rõ định nghĩa/giả thiết gốc đang nói về đại lượng nào, **(2)** Thử đặt 1 ví dụ số thật nhỏ để kiểm chứng quy luật trước khi áp dụng công thức tổng quát.\n"
+                + "• Nếu em muốn thầy giải thích sâu hơn theo **1 môn cụ thể** (Toán, Lý, Hóa, Anh, Văn, Sinh) hoặc lấy ví dụ minh họa trực tiếp, em cứ nói rõ chỗ em đang thấy mơ hồ nhất — thầy giảng chậm từng bước cho em hiểu tận gốc nhé!";
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("ok", true);
+        res.put("blocked", false);
+        res.put("intent", "TEACHER_CONVERSATION");
+        res.put("reply", reply);
+        res.put("rag_citation", "Thầy/Cô Gia sư AI · Teacher Persona Pedagogy (Qwen3-8B · Scope: " + studentCode + ")");
+        return res;
+    }
+
+    private String tryCallLocalTeacherOllama(String maskedPrompt, String teacherSystemPrompt) {
+        for (String candidateModel : List.of("authshield-teacher", config.getModel())) {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) URI.create(config.getEndpoint()).toURL().openConnection();
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(1200);
+                conn.setReadTimeout(25000);
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+                Map<String, Object> payload = Map.of(
+                    "model", candidateModel,
+                    "stream", false,
+                    "options", Map.of("temperature", 0.45),
+                    "messages", List.of(
+                        Map.of("role", "system", "content", teacherSystemPrompt),
+                        Map.of("role", "user", "content", maskedPrompt)
+                    )
+                );
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(objectMapper.writeValueAsBytes(payload));
+                }
+                if (conn.getResponseCode() == 200) {
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                        JsonNode root = objectMapper.readTree(sb.toString());
+                        String content = root.path("message").path("content").asString("");
+                        if (!content.isBlank()) {
+                            return content.replaceAll("(?s)<think>.*?</think>\\s*", "").trim();
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // Thử model tiếp theo hoặc dùng Teacher Persona Pedagogy fallback
+            }
+        }
+        return null;
     }
 
     private ExamKnowledgeItem pickBestMatchingExam(String lowerPrompt, String excludeId) {
@@ -2190,6 +2482,24 @@ public class AiTrainingService {
             long aiRight = history.stream().filter(h -> Boolean.TRUE.equals(h.get("correct"))).count();
             long aiWrong = history.stream().filter(h -> !Boolean.TRUE.equals(h.get("correct"))).count();
 
+            // Ưu tiên gọi model local Ollama kèm toàn bộ số liệu thật của con để trả lời tự nhiên mọi câu hỏi mở của Phụ huynh!
+            String parentCtx = buildRolePersonaSystemPrompt("PARENT")
+                + " Dữ liệu thực tế của con " + name + " (" + childCode + "): Điểm TB = " + avg
+                + ", Xếp loại = " + prof.getOrDefault("academicRank", "GIOI")
+                + ", Luyện tập Gia sư AI gần đây: " + history.size() + " lượt (" + aiRight + " đúng, " + aiWrong + " sai)."
+                + " Chuyên đề yếu nhất: " + weakTopic + " (" + weakPct + "%)."
+                + " Tư vấn khối thi: " + recBlock + "."
+                + (teacherNote.isBlank() ? "" : " Nhận xét mới nhất của giáo viên: " + teacherNote + ".");
+            String liveParentReply = tryCallLocalTeacherOllama(scrubPii(q), parentCtx);
+            if (liveParentReply != null) {
+                return Map.of(
+                    "ok", true,
+                    "blocked", false,
+                    "reply", liveParentReply,
+                    "citation", "Trợ lý Phụ huynh AI (Ollama Live) · Đồng bộ MySQL (Anti-IDOR Scope: " + childCode + ")"
+                );
+            }
+
             String reply;
             if (lower.contains("khối") || lower.contains("đại học") || lower.contains("thi")) {
                 reply = "🎓 **Tư vấn Khối thi cho con " + name + " (" + childCode + "):**\n" + recBlock +
@@ -2228,6 +2538,33 @@ public class AiTrainingService {
         }
 
         List<Map<String, Object>> students = (List<Map<String, Object>>) cls.getOrDefault("students", List.of());
+        // Ưu tiên gọi model local Ollama kèm toàn bộ số liệu thực tế của lớp để trả lời tự nhiên mọi câu hỏi của Giáo viên / Phó Hiệu trưởng!
+        StringBuilder classFacts = new StringBuilder();
+        classFacts.append("Lớp đang xem: ").append(targetClass)
+            .append(" (Sĩ số: ").append(students.size())
+            .append(", Cần phụ đạo <70%: ").append(cls.get("studentsNeedSupport"))
+            .append(", Chuyên đề yếu phổ biến nhất: ").append(cls.get("topWeakTopic")).append("). Danh sách học sinh: ");
+        for (Map<String, Object> s : students) {
+            classFacts.append(s.get("studentCode")).append(" ").append(s.get("studentName"))
+                .append(" (TB ").append(s.get("averageScore"))
+                .append(", AI ").append(s.get("aiCorrectCount")).append("Đ/").append(s.get("aiWrongCount")).append("S")
+                .append(", yếu nhất ").append(s.get("weakestTopic")).append(" ").append(s.get("weakestMastery")).append("%")
+                .append(", khối ").append(s.get("recommendedBlockCode")).append("); ");
+        }
+        String liveStaffReply = tryCallLocalTeacherOllama(
+            scrubPii(q),
+            buildRolePersonaSystemPrompt(resolvedRole) + " " + classFacts
+        );
+        if (liveStaffReply != null) {
+            return Map.of(
+                "ok", true,
+                "blocked", false,
+                "reply", liveStaffReply,
+                "citation", ("BOARD".equals(resolvedRole) ? "Cố vấn Ban Giám hiệu AI" : "Trợ giảng Giáo viên AI")
+                    + " (Ollama Live) · Lớp " + targetClass
+            );
+        }
+
         // Nếu hỏi đích danh 1 học sinh cụ thể trong lớp
         Map<String, Object> mentionedStudent = students.stream()
             .filter(s -> lower.contains(String.valueOf(s.get("studentCode")).toLowerCase(Locale.ROOT))

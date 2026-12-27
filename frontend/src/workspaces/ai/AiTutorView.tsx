@@ -430,7 +430,20 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
 
   // Lọc nâng cao + Phân trang cho Danh sách Bộ Đề
   const tutorSubjectOptions = Array.from(
-    new Set(['Toán 12', 'Vật Lý 12', 'Hóa Học 12', 'Tiếng Anh 12', 'Ngữ Văn 12', 'Sinh Học 12', ...examSets.map((s) => s.subject)])
+    new Set([
+      'Toán 12',
+      'Ngữ Văn 12',
+      'Tiếng Anh 12',
+      'Vật Lý 12',
+      'Hóa Học 12',
+      'Sinh Học 12',
+      'Lịch Sử 12',
+      'Địa Lý 12',
+      'GDKT&PL 12',
+      'Tin học 12',
+      'Công nghệ 12',
+      ...examSets.map((s) => s.subject),
+    ])
   );
 
   const filteredTutorSets = examSets.filter((s) => {
@@ -497,7 +510,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
     return [
       ...base,
       { label: 'Xin gợi ý', text: 'Cho mình xin gợi ý' },
-      { label: 'Test Anti-IDOR (HS002)', text: 'Xem điểm của HS002' },
+      { label: 'Hỏi lộ trình ôn thi', text: 'Thầy ơi em nên ôn thi từ đâu cho hiệu quả?' },
     ];
   })();
 
@@ -1498,11 +1511,16 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
               >
                 <option>Toán 12</option>
+                <option>Ngữ Văn 12</option>
+                <option>Tiếng Anh 12</option>
                 <option>Vật Lý 12</option>
                 <option>Hóa Học 12</option>
-                <option>Tiếng Anh 12</option>
-                <option>Ngữ Văn 12</option>
                 <option>Sinh Học 12</option>
+                <option>Lịch Sử 12</option>
+                <option>Địa Lý 12</option>
+                <option>GDKT&amp;PL 12</option>
+                <option>Tin học 12</option>
+                <option>Công nghệ 12</option>
               </select>
               <select
                 value={mode}
