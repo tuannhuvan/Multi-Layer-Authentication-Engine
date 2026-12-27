@@ -1,5 +1,7 @@
 package org.example.demomultilayerauthenticationengine.mocker;
 
+import org.example.demomultilayerauthenticationengine.core.service.CoreBackendService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,9 +13,17 @@ import java.util.*;
 public class MockerRestController {
 
     private final AuthShieldMockerEngine engine;
+    private final CoreBackendService coreService;
 
     public MockerRestController(AuthShieldMockerEngine engine) {
+        this(engine, null);
+    }
+
+    @Autowired
+    public MockerRestController(AuthShieldMockerEngine engine,
+                                @Autowired(required = false) CoreBackendService coreService) {
         this.engine = engine;
+        this.coreService = coreService;
     }
 
     @GetMapping("/health")
@@ -43,11 +53,18 @@ public class MockerRestController {
                 engine.buildProblemDetail(401, "Invalid Credentials", "Không tìm thấy tài khoản '" + username + "'.", "INVALID_CREDENTIALS")
             );
         }
-        return ResponseEntity.ok(Map.of(
-            "ok", true,
-            "user", acc,
-            "access_token", "eyJhbGciOiJSUzI1NiJ9." + acc.username() + "." + acc.defaultScope() + "." + acc.defaultAcr()
-        ));
+        String sessionId = null;
+        if (coreService != null) {
+            var ses = coreService.createAuthSession(acc);
+            sessionId = ses.getSessionId();
+            coreService.persistAuditLog(engine.appendWormLog(acc.userId(), acc.defaultScope(), acc.defaultAcr(), "PH1_AUTH", "UC-01", "LOGIN_SUCCESS", "core_auth_sessions", sessionId));
+        }
+        Map<String, Object> okBody = new LinkedHashMap<>();
+        okBody.put("ok", true);
+        okBody.put("user", acc);
+        if (sessionId != null) okBody.put("session_id", sessionId);
+        okBody.put("access_token", "eyJhbGciOiJSUzI1NiJ9." + acc.username() + "." + acc.defaultScope() + "." + acc.defaultAcr());
+        return ResponseEntity.ok(okBody);
     }
 
     @PostMapping("/auth/switch-context")
@@ -107,9 +124,15 @@ public class MockerRestController {
         double finalExam = ((Number) body.getOrDefault("final_exam", 8.0)).doubleValue();
 
         AuthShieldMockerEngine.GradeResult res = AuthShieldMockerEngine.calculateGradeBr031(tx1, tx2, exemptTx2, midterm, finalExam);
+        String studentCode = String.valueOf(body.getOrDefault("student_code", "HS001"));
+        if (coreService != null) {
+            coreService.saveOrUpdateGrade(classId, studentCode, tx1, tx2, exemptTx2, midterm, finalExam);
+        }
         return ResponseEntity.ok(Map.of(
             "ok", true,
             "class_id", classId,
+            "student_code", studentCode,
+            "db_persisted", coreService != null,
             "average_score", res.averageScore(),
             "academic_rank", res.academicRank()
         ));
@@ -146,8 +169,12 @@ public class MockerRestController {
         appeal.status = "APPROVED";
         appeal.checkerId = checkerId;
         appeal.checkerS3Sig = "SIG-CHECKER-S3-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
-        engine.appendWormLog(checkerId, "BOARD", "S3", "PH4_EXAM", "UC-BRD-06", "UNLOCK_MAKER_CHECKER_24H", "grade_appeals", appealId);
-        return ResponseEntity.ok(Map.of("ok", true, "appeal_code", appealId, "status", "APPROVED", "checker_s3_sig", appeal.checkerS3Sig));
+        var logEntry = engine.appendWormLog(checkerId, "BOARD", "S3", "PH4_EXAM", "UC-BRD-06", "UNLOCK_MAKER_CHECKER_24H", "grade_appeals", appealId);
+        if (coreService != null) {
+            coreService.persistApprovedAppeal(appeal);
+            coreService.persistAuditLog(logEntry);
+        }
+        return ResponseEntity.ok(Map.of("ok", true, "appeal_code", appealId, "status", "APPROVED", "db_persisted", coreService != null, "checker_s3_sig", appeal.checkerS3Sig));
     }
 
     @GetMapping("/v1/student/portal")
