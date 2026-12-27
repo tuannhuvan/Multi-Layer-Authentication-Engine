@@ -36,12 +36,17 @@ import { AkademiRightDrawer } from './components/common/AkademiRightDrawer';
 import { AlertFeedbackBanner } from './components/common/StateFeedback';
 import { PageHeader } from './components/common/PageHeader';
 import { UserProfileView } from './components/common/UserProfileView';
+import { AiCopilotDrawer } from './components/common/AiCopilotDrawer';
 import { LoginPage } from './workspaces/auth/LoginPage';
 import { AuthPortalZone } from './workspaces/auth/AuthPortalZone';
 import { AdminWorkspace } from './workspaces/admin/AdminWorkspace';
 import { BoardWorkspace } from './workspaces/board/BoardWorkspace';
 import { TeacherWorkspace } from './workspaces/teacher/TeacherWorkspace';
 import { StudentWorkspace } from './workspaces/student/StudentWorkspace';
+import { AiTrainingCenterView } from './workspaces/ai/AiTrainingCenterView';
+import { ExamBankPageView } from './workspaces/ai/ExamBankPageView';
+import { AiTutorView } from './workspaces/ai/AiTutorView';
+import { AiLearningProgressInsightsView } from './workspaces/ai/AiLearningProgressInsightsView';
 
 const INITIAL_STUDENTS: StudentGradeRow[] = [
   {
@@ -165,17 +170,51 @@ const INITIAL_WORM_LOGS: WormAuditEntry[] = [
   },
 ];
 
+const SESSION_STORAGE_KEY = 'authshield_active_session_v1';
+
 export const App: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<'AKADEMI_DASHBOARD' | 'SCREEN_DETAIL' | 'USER_PROFILE'>('SCREEN_DETAIL');
+  const savedAuth = (() => {
+    try {
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(savedAuth?.isAuthenticated));
+  const [viewMode, setViewMode] = useState<'AKADEMI_DASHBOARD' | 'SCREEN_DETAIL' | 'USER_PROFILE'>(
+    savedAuth?.viewMode || 'SCREEN_DETAIL'
+  );
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
 
-  const [session, setSession] = useState<UserSession>(PRESET_ACCOUNTS.gv_kiem_pho_ht_01);
+  const [session, setSession] = useState<UserSession>(
+    savedAuth?.session || PRESET_ACCOUNTS.gv_kiem_pho_ht_01
+  );
   const [academicContext, setAcademicContext] = useState<string>('2026-2027-HK1');
-  const [activeScreen, setActiveScreen] = useState<ScreenCode>('SCR-TCH-02');
-  const [expandedZone, setExpandedZone] = useState<'AUTH' | WorkspaceScope | null>('TEACHER');
+  const [activeScreen, setActiveScreen] = useState<ScreenCode>(
+    savedAuth?.activeScreen || 'SCR-TCH-02'
+  );
+  const [expandedZone, setExpandedZone] = useState<'AUTH' | WorkspaceScope | null>(
+    savedAuth?.session?.active_scope || 'TEACHER'
+  );
+
+  React.useEffect(() => {
+    try {
+      if (isAuthenticated) {
+        sessionStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify({ isAuthenticated, session, activeScreen, viewMode })
+        );
+      } else {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [isAuthenticated, session, activeScreen, viewMode]);
 
   const [selectedClassId, setSelectedClassId] = useState<string>('12A1');
   const [students, setStudents] = useState<StudentGradeRow[]>(INITIAL_STUDENTS);
@@ -262,6 +301,11 @@ export const App: React.FC = () => {
     if (sess.active_scope === 'TEACHER' && !sess.homeroom_class) {
       return MASTER_SITEMAP_28.filter(
         (s) => s.zone === 'TEACHER' && s.code !== 'SCR-TCH-05'
+      );
+    }
+    if (sess.active_scope === 'BOARD') {
+      return MASTER_SITEMAP_28.filter(
+        (s) => s.zone === 'BOARD' || s.code === 'SCR-ADM-07' || s.code === 'SCR-ADM-08'
       );
     }
     return MASTER_SITEMAP_28.filter((s) => s.zone === sess.active_scope);
@@ -1100,7 +1144,48 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'ADMIN' && (
+                {activeScreen === 'SCR-ADM-07' && (
+                  <AiTrainingCenterView
+                    session={session}
+                    onOpenExamBank={() => navigateToScreen('SCR-ADM-08')}
+                    onRequireStepUpS3={(ctx, cb) => openStepUpModal('S3', ctx, cb)}
+                    onNotify={notifySuccess}
+                    onProblem={(status, title, detail, error_code) =>
+                      showProblemAlert({
+                        type: `https://authshield.edu.vn/errors/${error_code.toLowerCase()}`,
+                        title,
+                        status,
+                        detail,
+                        error_code,
+                        traceId: `tr-${Math.random().toString(16).slice(2, 14)}`,
+                      })
+                    }
+                  />
+                )}
+
+                {activeScreen === 'SCR-ADM-08' && (
+                  <ExamBankPageView session={session} onNotify={notifySuccess} />
+                )}
+
+                {activeScreen === 'SCR-STU-07' && <AiTutorView session={session} />}
+
+                {activeScreen === 'SCR-STU-08' && (
+                  <AiLearningProgressInsightsView
+                    session={session}
+                    viewerRole="PARENT"
+                    onOpenStudyWithChild={() => navigateToScreen('SCR-STU-07')}
+                  />
+                )}
+
+                {activeScreen === 'SCR-TCH-07' && (
+                  <AiLearningProgressInsightsView session={session} viewerRole="TEACHER" />
+                )}
+
+                {activeScreen === 'SCR-BRD-07' && (
+                  <AiLearningProgressInsightsView session={session} viewerRole="BOARD" />
+                )}
+
+                {currentScreenDef.zone === 'ADMIN' && activeScreen !== 'SCR-ADM-07' && activeScreen !== 'SCR-ADM-08' && (
                   <AdminWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1110,7 +1195,7 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'BOARD' && (
+                {currentScreenDef.zone === 'BOARD' && activeScreen !== 'SCR-BRD-07' && (
                   <BoardWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1121,7 +1206,7 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'TEACHER' && (
+                {currentScreenDef.zone === 'TEACHER' && activeScreen !== 'SCR-TCH-07' && (
                   <TeacherWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1137,7 +1222,7 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {currentScreenDef.zone === 'STUDENT' && (
+                {currentScreenDef.zone === 'STUDENT' && activeScreen !== 'SCR-STU-07' && activeScreen !== 'SCR-STU-08' && (
                   <StudentWorkspace
                     activeScreen={activeScreen}
                     session={session}
@@ -1218,6 +1303,13 @@ export const App: React.FC = () => {
         actionContext={stepUpContext}
         onClose={() => setStepUpModalOpen(false)}
         onConfirmStepUp={handleConfirmStepUp}
+      />
+
+      {/* Contextual AI Copilot Drawer (Qwen3-8B Local) */}
+      <AiCopilotDrawer
+        session={session}
+        activeScreen={activeScreen}
+        onNotify={notifySuccess}
       />
     </div>
   );

@@ -275,6 +275,7 @@ public class AuthShieldMockerEngine {
         sitemap28.add(new ScreenMeta("SCR-ADM-04", "ADMIN", "Hồ sơ Học sinh & Phụ huynh", "Quản trị Hồ sơ Học sinh & Liên kết Phụ huynh", "/admin/students", "UC-ADM-09..10", "student_profiles", "ND-13/2023/ND-CP PII Mask"));
         sitemap28.add(new ScreenMeta("SCR-ADM-05", "ADMIN", "Phân quyền RBAC/ABAC", "Ma trận Phân quyền RBAC/ABAC & Chính sách PEP", "/admin/policies", "UC-ADM-11..12", "access_policies", "Step-Up S3 Required"));
         sitemap28.add(new ScreenMeta("SCR-ADM-06", "ADMIN", "Nhật ký WORM & Ngoại vi", "Tra cứu Nhật ký Kiểm toán Bất biến WORM & Cổng Ngoại vi", "/admin/audit", "UC-ADM-13..16", "audit_logs", "SoD-03 Read-Only HMAC Chain"));
+        sitemap28.add(new ScreenMeta("SCR-ADM-07", "ADMIN", "Train AI Qwen3-8B & PII", "Trung Tâm Đóng Gói Dataset Ẩn Danh PII & Huấn Luyện Qwen3-8B Local (QLoRA)", "/admin/ai-model-training", "UC-23, UC-ADM-17..18, UC-BRD-16", "ai_training_datasets,ai_local_models", "NĐ 13/2023 PII Scrub + SoD-04 S3"));
 
         // BOARD (6)
         sitemap28.add(new ScreenMeta("SCR-BRD-01", "BOARD", "Dashboard Điều hành", "Bảng điều hành Ban Giám hiệu & KPI Toàn trường", "/board/dashboard", "UC-BRD-01", "kpi_snapshots", "Board Scope Only"));
@@ -299,6 +300,7 @@ public class AuthShieldMockerEngine {
         sitemap28.add(new ScreenMeta("SCR-STU-04", "STUDENT", "Học liệu & Nộp bài tập", "Tải Học liệu & Nộp bài tập LMS (Tối đa 3 lượt)", "/student/assignments", "UC-STU-07..08", "submissions", "Max 3 Attempts Guard"));
         sitemap28.add(new ScreenMeta("SCR-STU-05", "STUDENT", "Kiểm tra Online & Hỏi đáp", "Làm bài Kiểm tra Trực tuyến & Hỏi đáp Q&A", "/student/quizzes", "UC-STU-09..10", "quiz_attempts", "Student Only"));
         sitemap28.add(new ScreenMeta("SCR-STU-06", "STUDENT", "Học phí VNPAY & Biên lai", "Tra cứu Công nợ Học phí, Thanh toán VNPAY & Biên lai", "/student/tuition", "UC-STU-11..12", "tuition_payments", "Webhook HMAC-SHA256"));
+        sitemap28.add(new ScreenMeta("SCR-STU-07", "STUDENT", "Gia sư AI Qwen3-8B 24/7", "Không Gian Gia Sư AI Cá Nhân Hóa 24/7 & Lộ Trình Ôn Tập (Qwen3-8B Local)", "/student/ai-tutor", "UC-26, UC-STU-14", "ai_knowledge_chunks,ai_agent_interaction_logs", "AI Anti-IDOR Guardrail + RAG bge-m3"));
     }
 
     private void initData() {
@@ -404,6 +406,11 @@ public class AuthShieldMockerEngine {
         if ("TEACHER".equals(activeScope) && account.homeroomClass() == null) {
             return sitemap28.stream()
                 .filter(s -> "TEACHER".equals(s.zone()) && !"SCR-TCH-05".equals(s.code()))
+                .toList();
+        }
+        if ("BOARD".equals(activeScope)) {
+            return sitemap28.stream()
+                .filter(s -> "BOARD".equals(s.zone()) || "SCR-ADM-07".equals(s.code()))
                 .toList();
         }
         return sitemap28.stream().filter(s -> activeScope.equals(s.zone())).toList();

@@ -1,6 +1,7 @@
 package org.example.demomultilayerauthenticationengine.web;
 
 import jakarta.servlet.http.HttpSession;
+import org.example.demomultilayerauthenticationengine.ai.AiTrainingService;
 import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine;
 import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine.*;
 import org.springframework.stereotype.Controller;
@@ -18,9 +19,11 @@ public class PortalWebController {
     private static final String SESSION_ACR = "AUTHSHIELD_ACR";
 
     private final AuthShieldMockerEngine engine;
+    private final AiTrainingService aiService;
 
-    public PortalWebController(AuthShieldMockerEngine engine) {
+    public PortalWebController(AuthShieldMockerEngine engine, AiTrainingService aiService) {
         this.engine = engine;
+        this.aiService = aiService;
     }
 
     @GetMapping("/")
@@ -121,6 +124,10 @@ public class PortalWebController {
         model.addAttribute("wormChainValid", engine.verifyWormChain());
         model.addAttribute("sheetLockedS3", engine.isSheetLockedS3());
         model.addAttribute("tuitionPaid", engine.isTuitionPaid());
+        model.addAttribute("aiConfig", aiService.getConfig());
+        model.addAttribute("aiDatasets", aiService.getDatasets());
+        model.addAttribute("aiModels", aiService.getModels());
+        model.addAttribute("aiRlhfSamples", aiService.getRlhfSamples());
         return "portal";
     }
 
