@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Inbox, RotateCcw, ShieldAlert, X } from 'lucide-react';
 
 interface AlertFeedbackBannerProps {
@@ -7,12 +7,13 @@ interface AlertFeedbackBannerProps {
   detail: string;
   traceId?: string;
   errorCode?: string;
+  durationMs?: number;
   onDismiss: () => void;
   onRetry?: () => void;
 }
 
 /**
- * UI-002 Alert Banner (Success / Error / 403 Forbidden / 423 Locked)
+ * UI-002 Compact Top-Right Floating Toast Notification (auto-dismiss ~2s)
  * Displays clear message, optional traceId & errorCode, and dismiss/retry actions.
  */
 export const AlertFeedbackBanner: React.FC<AlertFeedbackBannerProps> = ({
@@ -21,63 +22,75 @@ export const AlertFeedbackBanner: React.FC<AlertFeedbackBannerProps> = ({
   detail,
   traceId,
   errorCode,
+  durationMs = 2200,
   onDismiss,
   onRetry,
 }) => {
   const isError = type === 'error';
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    if (hovered) return;
+    const timer = window.setTimeout(() => {
+      onDismiss();
+    }, durationMs);
+    return () => window.clearTimeout(timer);
+  }, [type, title, detail, traceId, errorCode, durationMs, hovered, onDismiss]);
+
   return (
     <div
       role="alert"
-      className={`mb-5 flex items-start justify-between gap-4 rounded-xl border bg-white px-4 py-3.5 shadow-sm ${
-        isError ? 'border-rose-200 border-l-4 border-l-rose-500' : 'border-emerald-200 border-l-4 border-l-emerald-500'
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`fixed right-4 top-4 z-[90] flex w-[360px] max-w-[calc(100vw-2rem)] items-start justify-between gap-2.5 rounded-xl border bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-sm transition-all duration-200 ${
+        isError
+          ? 'border-rose-200 border-l-4 border-l-rose-500'
+          : 'border-emerald-200 border-l-4 border-l-emerald-500'
       }`}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-start gap-2.5">
         <div
-          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+          className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
             isError ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'
           }`}
         >
           {isError ? <ShieldAlert className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
         </div>
-        <div className="space-y-1 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`font-semibold ${isError ? 'text-rose-800' : 'text-emerald-800'}`}>
+        <div className="min-w-0 space-y-0.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className={`font-semibold leading-snug ${isError ? 'text-rose-800' : 'text-emerald-800'}`}>
               {title}
             </span>
             {errorCode && (
-              <span className="rounded border border-rose-200 bg-rose-50 px-2 py-0.5 font-mono text-[11px] font-medium text-rose-700">
+              <span className="rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-700">
                 {errorCode}
               </span>
             )}
-            {traceId && (
-              <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-600">
-                traceId: {traceId}
-              </span>
-            )}
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">{detail}</p>
+          <p className="line-clamp-2 text-[11px] leading-snug text-slate-600">{detail}</p>
+          {traceId && (
+            <p className="truncate font-mono text-[10px] text-slate-400">traceId: {traceId}</p>
+          )}
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1">
         {isError && onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Thử lại
+            <RotateCcw className="h-3 w-3" />
           </button>
         )}
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Đóng thông báo"
-          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

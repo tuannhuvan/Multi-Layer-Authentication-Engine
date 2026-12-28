@@ -1251,15 +1251,32 @@ public class AiTrainingService {
         }
 
         // 4. Học sinh muốn lấy đề bài mới / chọn chủ đề cụ thể
+        // QUAN TRỌNG: Chỉ nhận diện yêu cầu ra đề mới khi action=NEXT_EXAM hoặc tin nhắn NGẮN (<= 110 ký tự)
+        // có cụm từ yêu cầu rõ ràng — KHÔNG bắt nhầm chữ "rèn luyện" / "tự luận" bên trong bài làm tự luận dài của học sinh!
         boolean explicitExerciseRequest = "NEXT_EXAM".equalsIgnoreCase(action)
-            || lower.contains("bài tập") || lower.contains("bai tap") || lower.contains("cho đề")
-            || lower.contains("cho em đề") || lower.contains("cho mình đề")
-            || lower.contains("luyện") || lower.contains("luyen") || lower.contains("bài tiếp")
-            || lower.contains("đề khác") || lower.contains("trắc nghiệm") || lower.contains("tự luận");
+            || (raw.length() <= 110 && (
+                lower.contains("cho đề") || lower.contains("cho em đề") || lower.contains("cho mình đề")
+                || lower.contains("bài tiếp") || lower.contains("đề khác") || lower.contains("câu tiếp")
+                || lower.contains("đổi bài") || lower.contains("ra đề")
+                || lower.startsWith("luyện ") || lower.startsWith("luyen ")
+                || lower.contains("cho mình luyện") || lower.contains("cho em luyện")
+                || lower.contains("luyện chuyên đề") || lower.contains("luyện trắc nghiệm") || lower.contains("luyện tự luận")
+                || lower.contains("cho mình bài tập") || lower.contains("cho em bài tập")
+                || lower.contains("bài tập mới") || lower.contains("câu trắc nghiệm")
+            ));
+
+        // 4A. Ưu tiên kiểm tra: Nếu học sinh ĐANG LÀM bài Tự luận (ESSAY) và gửi đoạn văn/lời giải dài (>= 25 ký tự)
+        // không phải câu hỏi ngoài lề -> BẮT BUỘC chấm & nhận xét trực tiếp bài làm cho ĐÚNG đề currentExam, KHÔNG ra đề mới!
+        boolean isLongEssaySubmission = !explicitExerciseRequest
+            && currentExam != null
+            && "ESSAY".equals(currentExam.questionType)
+            && raw.length() >= 25
+            && !isPureQuestionOrSmallTalk(raw, lower);
 
         // 4B. TEACHER PERSONA ROUTER: Xử lý tự nhiên như 1 NGƯỜI GIÁO VIÊN THẬT cho mọi câu hỏi NGOÀI đề bài
         // (chào hỏi, tâm sự áp lực/mất gốc, hỏi bản chất kiến thức, mẹo học, cách làm bài thi...)
-        boolean isTeacherFreeTalk = !explicitExerciseRequest && isTeacherConversationalIntent(raw, lower, currentExam);
+        boolean isTeacherFreeTalk = !explicitExerciseRequest && !isLongEssaySubmission
+            && isTeacherConversationalIntent(raw, lower, currentExam);
         if (isTeacherFreeTalk) {
             String resolvedStudent = (studentCode != null && !studentCode.isBlank()) ? studentCode : "HS001";
             Map<String, Object> teacherReply = buildTeacherPersonaReply(raw, lower, currentExam, resolvedStudent, username);
@@ -1284,16 +1301,22 @@ public class AiTrainingService {
         }
 
         // 5. Học sinh đang gửi đáp án / bài làm cho đề hiện tại (Trắc nghiệm hoặc Tự luận)
-        if (currentExam != null && looksLikeExamAnswer(raw, lower, currentExam)) {
-            boolean isCorrect = checkStudentAnswer(raw, currentExam);
+        if (currentExam != null && (isLongEssaySubmission || looksLikeExamAnswer(raw, lower, currentExam))) {
             String resolvedStudent = (studentCode != null && !studentCode.isBlank()) ? studentCode : "HS001";
+            boolean savedToProgress = !solutionViewedBeforeCorrect;
+
+            // 5A. Chấm & nhận xét chi tiết bài TỰ LUẬN viết đoạn văn / trình bày lời giải dài (Ngữ Văn, Sử, Địa, GDKT, Toán tự luận...)
+            if (isLongEssaySubmission) {
+                return gradeWrittenEssayWithTeacherAi(raw, lower, currentExam, resolvedStudent, savedToProgress);
+            }
+
+            boolean isCorrect = checkStudentAnswer(raw, currentExam);
             String aiNote = isCorrect
                 ? "Em đã làm rất tốt chuyên đề " + currentExam.topic + "! Thầy khen tinh thần tự học của em nhé."
                 : (currentExam.commonMistake != null && !currentExam.commonMistake.isBlank()
                     ? currentExam.commonMistake
                     : currentExam.solvingHints);
 
-            boolean savedToProgress = !solutionViewedBeforeCorrect;
             if (savedToProgress) {
                 recordStudentTopicAttempt(resolvedStudent, currentExam, raw, isCorrect, aiNote);
             }
@@ -1337,6 +1360,155 @@ public class AiTrainingService {
         // 6. Mọi câu hỏi mở khác -> Trả lời hoàn toàn tự nhiên như người giáo viên thật!
         String resolvedStudent = (studentCode != null && !studentCode.isBlank()) ? studentCode : "HS001";
         return buildTeacherPersonaReply(raw, lower, currentExam, resolvedStudent, username);
+    }
+
+    /**
+     * Phân biệt câu hỏi/tâm sự ngoài lề với bài làm tự luận viết dài.
+     * Nếu học sinh kết thúc bằng dấu '?' hoặc bắt đầu bằng chào hỏi/hỏi cách học -> là câu hỏi, không phải bài nộp.
+     */
+    private boolean isPureQuestionOrSmallTalk(String raw, String lower) {
+        if (raw.endsWith("?")) return true;
+        if (lower.startsWith("chào") || lower.startsWith("chao") || lower.startsWith("thầy ơi") || lower.startsWith("cô ơi")
+            || lower.startsWith("tại sao") || lower.startsWith("vì sao") || lower.startsWith("cho em hỏi")
+            || lower.startsWith("cho mình hỏi") || lower.startsWith("làm sao để") || lower.startsWith("cách học")
+            || lower.startsWith("mẹo nhớ") || lower.startsWith("lộ trình")) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Chấm và nhận xét chuyên sâu bài TỰ LUẬN viết đoạn văn / trình bày lời giải của học sinh
+     * bám sát 100% Đề đang ghim (currentExam), Rubric môn học và Đáp án chuẩn của Nhà trường.
+     */
+    private Map<String, Object> gradeWrittenEssayWithTeacherAi(String studentEssay, String lowerEssay,
+                                                               ExamKnowledgeItem currentExam,
+                                                               String studentCode, boolean savedToProgress) {
+        String gradeScope = extractGradeLevel(currentExam.subject, lowerEssay);
+        String rubric = buildSubjectGradingRubric(currentExam.subject, gradeScope);
+        String maskedEssay = scrubPii(studentEssay);
+
+        String gradingSystemPrompt = "Bạn là Thầy/Cô giáo THPT Việt Nam CHẤM BÀI NGHIÊM TÚC, CHÍNH XÁC cho ĐÚNG CÂU HỎI ĐANG GHIM dưới đây.\n"
+            + "QUY TẮC CHẤM NGHIÊM NGẶT (BẮT BUỘC):\n"
+            + "1. TUYỆT ĐỐI KHÔNG ra đề mới, KHÔNG đổi sang câu hỏi khác.\n"
+            + "2. KIỂM TRA ĐÚNG ĐỀ VÀ ĐÚNG KIẾN THỨC TRƯỚC TIÊN:\n"
+            + "   - Nếu bài làm LẠC ĐỀ (trả lời sang vấn đề khác không trả lời đúng câu hỏi) HOẶC SAI KIẾN THỨC CƠ BẢN / NÓI NGƯỢC SỰ THẬT so với Đáp án chuẩn -> BẮT BUỘC chấm 0–3/10, chỉ rõ từng lỗi sai/lạc đề, KHÔNG khen giả tạo, và kết thúc bằng `[KET_QUA: CAN_SUA]`.\n"
+            + "   - Chỉ kết thúc bằng `[KET_QUA: DAT]` khi bài làm trả lời ĐÚNG trọng tâm câu hỏi, KHÔNG sai kiến thức cơ bản và đạt >= 7/10 so với Đáp án chuẩn của Nhà trường.\n"
+            + "3. Áp dụng đúng tiêu chí chấm môn học: " + rubric + "\n"
+            + "4. Trình bày nhận xét rõ ràng 4 mục ngắn gọn (dưới 240 từ):\n"
+            + "   - **Đánh giá mức độ đúng đề & kiến thức:** (nêu thẳng là Đúng hướng hay Lạc đề / Sai kiến thức ở chỗ nào)\n"
+            + "   - **Nhận xét theo tiêu chí " + currentExam.subject + " (" + gradeScope + "):** (bố cục/luận điểm/lời văn hoặc bước biến đổi/công thức)\n"
+            + "   - **Điểm sai / thiếu cần sửa ngay (đối chiếu đáp án chuẩn nhà trường):** (chỉ rõ từng lỗi cụ thể trong bài học sinh)\n"
+            + "   - **Điểm ước lượng:** X/10 và dòng cuối cùng CHỈ ghi đúng 1 thẻ `[KET_QUA: DAT]` hoặc `[KET_QUA: CAN_SUA]`.\n\n"
+            + "--- THÔNG TIN ĐỀ NHÀ TRƯỜNG ĐANG GHIM [" + currentExam.id + "] ---\n"
+            + "Môn: " + currentExam.subject + " | Chuyên đề: " + currentExam.topic + "\n"
+            + "Đề bài: " + currentExam.problemStatement + "\n"
+            + "Gợi ý chuẩn: " + currentExam.solvingHints + "\n"
+            + "Phương pháp chuẩn: " + currentExam.solvingMethod + "\n"
+            + "Lời giải chuẩn: " + currentExam.detailedSolution + "\n"
+            + "Đáp án chuẩn (Ground Truth): " + currentExam.finalAnswer + "\n"
+            + "Lỗi hay gặp: " + (currentExam.commonMistake != null ? currentExam.commonMistake : "Thiếu dẫn chứng hoặc luận điểm chưa rõ.");
+
+        String liveFeedback = tryCallLocalTeacherOllama(
+            "Đây là bài làm tự luận của em cho câu " + currentExam.id + ":\n\n" + maskedEssay,
+            gradingSystemPrompt
+        );
+
+        boolean isCorrect;
+        String finalReply;
+        String citation;
+
+        if (liveFeedback != null && !liveFeedback.isBlank()) {
+            boolean taggedFail = liveFeedback.contains("[KET_QUA: CAN_SUA]") || liveFeedback.contains("KET_QUA: CAN_SUA");
+            boolean taggedPass = liveFeedback.contains("[KET_QUA: DAT]") || liveFeedback.contains("KET_QUA: DAT");
+            // Ưu tiên tuyệt đối thẻ CAN_SUA nếu xuất hiện; nếu LLM không gắn thẻ thì chỉ đạt khi heuristic chặt chẽ xác nhận
+            isCorrect = !taggedFail && (taggedPass || evaluateEssayHeuristic(lowerEssay, currentExam));
+            String cleaned = liveFeedback
+                .replace("[KET_QUA: DAT]", "")
+                .replace("[KET_QUA: CAN_SUA]", "")
+                .trim();
+            String progressSuffix = savedToProgress
+                ? "\n\n📊 *Đã ghi nhận kết quả chấm bài **" + currentExam.id + "** (" + (isCorrect ? "Đạt" : "Cần sửa") + ") vào tiến trình cá nhân hóa MySQL.*"
+                : "\n\n⚠️ *(Câu này đã xem cách giải trước nên kết quả không lưu vào tiến trình.)*";
+            finalReply = "📝 **Nhận xét bài làm câu " + currentExam.id + " (" + currentExam.topic + ")**\n\n"
+                + cleaned + progressSuffix;
+            citation = savedToProgress
+                ? "Thầy/Cô Gia sư AI chấm bài tự luận (" + currentExam.id + " · Ollama Live) · Đã lưu tiến trình MySQL"
+                : "Thầy/Cô Gia sư AI chấm bài tự luận (" + currentExam.id + " · Ollama Live) · Không lưu tiến trình";
+        } else {
+            // Fallback chấm bài tự luận NGHIÊM NGẶT khi Ollama chưa bật
+            isCorrect = evaluateEssayHeuristic(lowerEssay, currentExam);
+            String subjectFocus = buildShortSubjectCorrectionHeader(currentExam.subject);
+            String progressSuffix = savedToProgress
+                ? "\n\n📊 *Đã ghi nhận kết quả (" + (isCorrect ? "Đạt" : "Cần sửa") + ") vào tiến trình cá nhân hóa MySQL.*"
+                : "\n\n⚠️ *(Câu này đã xem cách giải trước nên kết quả không lưu vào tiến trình.)*";
+            if (isCorrect) {
+                finalReply = "📝 **Nhận xét bài làm câu " + currentExam.id + " (" + currentExam.topic + ")**\n\n"
+                    + "✅ **Điểm làm tốt:** Em đã trình bày đúng trọng tâm yêu cầu đề bài và khớp các ý cốt lõi của chuyên đề **" + currentExam.topic + "**.\n"
+                    + "📐 **Tiêu chí " + currentExam.subject + " (" + gradeScope + "):** " + subjectFocus + "\n"
+                    + "📘 **Đối chiếu khung chuẩn của nhà trường:** " + currentExam.solvingMethod + "\n"
+                    + "💡 **Gợi ý nâng điểm tối đa:** " + (currentExam.commonMistake != null ? "Lưu ý tránh lỗi hay gặp — " + currentExam.commonMistake : currentExam.solvingHints)
+                    + progressSuffix;
+            } else {
+                finalReply = "📝 **Nhận xét bài làm câu " + currentExam.id + " (" + currentExam.topic + ") — Chưa đạt / Cần sửa**\n\n"
+                    + "❌ **Điểm chưa đạt:** Bài làm của em chưa bám đúng trọng tâm câu hỏi hoặc chưa khớp các ý cốt lõi trong đáp án chuẩn của Nhà trường.\n"
+                    + "📐 **Tiêu chí " + currentExam.subject + " (" + gradeScope + "):** " + subjectFocus + "\n"
+                    + "💡 **Gợi ý theo đề nhà trường:** " + currentExam.solvingHints + "\n"
+                    + "📘 **Khung cách giải chuẩn:** " + currentExam.solvingMethod + progressSuffix
+                    + "\n\nEm đọc kỹ lại yêu cầu đề bài, chỉnh sửa lại rồi gửi thầy chấm lại nhé!";
+            }
+            citation = savedToProgress
+                ? "Thầy/Cô Gia sư AI chấm bài tự luận (" + currentExam.id + ") · Đã lưu tiến trình MySQL"
+                : "Thầy/Cô Gia sư AI chấm bài tự luận (" + currentExam.id + ") · Không lưu tiến trình";
+        }
+
+        String aiNote = isCorrect
+            ? "Bài tự luận " + currentExam.topic + " đạt yêu cầu, bám sát trọng tâm " + currentExam.subject + "."
+            : "Bài tự luận " + currentExam.topic + " cần bổ sung thêm luận điểm/bước giải chuẩn của nhà trường.";
+
+        if (savedToProgress) {
+            String compactAnswer = maskedEssay.length() > 180 ? maskedEssay.substring(0, 180) + "..." : maskedEssay;
+            recordStudentTopicAttempt(studentCode, currentExam, compactAnswer, isCorrect, aiNote);
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("ok", true);
+        res.put("blocked", false);
+        res.put("intent", isCorrect ? "CORRECT_ANSWER" : "WRONG_ANSWER");
+        res.put("is_correct", isCorrect);
+        res.put("saved_to_progress", savedToProgress);
+        res.put("exam", currentExam); // GIỮ NGUYÊN đề đang làm, tuyệt đối không nhảy sang đề khác
+        res.put("student_profile", getStudentWeaknessProfile(studentCode));
+        res.put("reply", finalReply);
+        res.put("rag_citation", citation);
+        return res;
+    }
+
+    private boolean evaluateEssayHeuristic(String lowerEssay, ExamKnowledgeItem exam) {
+        if (lowerEssay == null || lowerEssay.isBlank()) return false;
+        if (checkStudentAnswer(lowerEssay, exam)) return true;
+        // Fallback CHẶT CHẼ khi Ollama offline: chỉ đối chiếu các từ khóa thực chất của ĐÁP ÁN CHUẨN (loại bỏ hư từ tiếng Việt)
+        Set<String> stopWords = Set.of(
+            "trong", "của", "cho", "với", "những", "được", "không", "nhưng", "rằng", "theo",
+            "này", "khi", "các", "một", "như", "vào", "nên", "phải", "giúp", "cần", "làm",
+            "việc", "bằng", "hoặc", "giữa", "người", "học", "sinh", "viết", "bài", "đoạn",
+            "truyện", "ngắn", "từng", "bản", "văn", "hai", "nêu", "thể", "loại", "chỉ", "hơn"
+        );
+        String ansRef = (exam.finalAnswer != null ? exam.finalAnswer : "").toLowerCase(Locale.ROOT);
+        Set<String> requiredTokens = new LinkedHashSet<>();
+        for (String tok : ansRef.split("[^a-zA-Z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+")) {
+            if (tok.length() >= 3 && !stopWords.contains(tok)) {
+                requiredTokens.add(tok);
+            }
+        }
+        if (requiredTokens.isEmpty()) return false;
+        int matched = 0;
+        for (String tok : requiredTokens) {
+            if (lowerEssay.contains(tok)) matched++;
+        }
+        double coverage = (double) matched / requiredTokens.size();
+        // Yêu cầu phủ ít nhất 65% từ khóa cốt lõi của Đáp án chuẩn và tối thiểu 3 từ khóa thực chất
+        return coverage >= 0.65 && matched >= Math.min(3, requiredTokens.size());
     }
 
     private boolean isTeacherConversationalIntent(String raw, String lower, ExamKnowledgeItem currentExam) {
@@ -1591,15 +1763,15 @@ public class AiTrainingService {
             try {
                 HttpURLConnection conn = (HttpURLConnection) URI.create(config.getEndpoint()).toURL().openConnection();
                 conn.setRequestMethod("POST");
-                conn.setConnectTimeout(1200);
-                conn.setReadTimeout(25000);
+                conn.setConnectTimeout(2500);
+                conn.setReadTimeout(45000);
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 
                 Map<String, Object> payload = Map.of(
                     "model", candidateModel,
                     "stream", false,
-                    "options", Map.of("temperature", 0.45),
+                    "options", Map.of("temperature", 0.25, "num_predict", 380),
                     "messages", List.of(
                         Map.of("role", "system", "content", teacherSystemPrompt),
                         Map.of("role", "user", "content", maskedPrompt)

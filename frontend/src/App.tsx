@@ -182,9 +182,23 @@ export const App: React.FC = () => {
     }
   })();
 
+  const initialUrlParams = (() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const scr = p.get('screen') as ScreenCode | null;
+      const vm = p.get('vm') as 'AKADEMI_DASHBOARD' | 'SCREEN_DETAIL' | 'USER_PROFILE' | null;
+      return {
+        screen: scr && MASTER_SITEMAP_28.some((s) => s.code === scr) ? scr : null,
+        viewMode: vm && ['AKADEMI_DASHBOARD', 'SCREEN_DETAIL', 'USER_PROFILE'].includes(vm) ? vm : null,
+      };
+    } catch {
+      return { screen: null, viewMode: null };
+    }
+  })();
+
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(savedAuth?.isAuthenticated));
   const [viewMode, setViewMode] = useState<'AKADEMI_DASHBOARD' | 'SCREEN_DETAIL' | 'USER_PROFILE'>(
-    savedAuth?.viewMode || 'SCREEN_DETAIL'
+    initialUrlParams.viewMode || savedAuth?.viewMode || 'SCREEN_DETAIL'
   );
   const [showRightPanel, setShowRightPanel] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
@@ -195,11 +209,51 @@ export const App: React.FC = () => {
   );
   const [academicContext, setAcademicContext] = useState<string>('2026-2027-HK1');
   const [activeScreen, setActiveScreen] = useState<ScreenCode>(
-    savedAuth?.activeScreen || 'SCR-TCH-02'
+    initialUrlParams.screen || savedAuth?.activeScreen || 'SCR-TCH-02'
   );
   const [expandedZone, setExpandedZone] = useState<'AUTH' | WorkspaceScope | null>(
     savedAuth?.session?.active_scope || 'TEACHER'
   );
+
+  // Đồng bộ URL & Browser History (Back ← / Forward →) cho toàn bộ màn hình
+  React.useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.get('screen')) {
+        params.set('screen', activeScreen);
+        window.history.replaceState(
+          { screen: activeScreen, viewMode },
+          '',
+          `${window.location.pathname}?${params.toString()}`
+        );
+      }
+    } catch {
+      // Ignore history errors
+    }
+
+    const onPopState = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlScreen = params.get('screen') as ScreenCode | null;
+        const urlVm = params.get('vm') as 'AKADEMI_DASHBOARD' | 'SCREEN_DETAIL' | 'USER_PROFILE' | null;
+        if (urlVm && ['AKADEMI_DASHBOARD', 'SCREEN_DETAIL', 'USER_PROFILE'].includes(urlVm)) {
+          setViewMode(urlVm);
+        } else {
+          setViewMode('SCREEN_DETAIL');
+        }
+        if (urlScreen && MASTER_SITEMAP_28.some((s) => s.code === urlScreen)) {
+          const found = MASTER_SITEMAP_28.find((s) => s.code === urlScreen);
+          setActiveScreen(urlScreen);
+          if (found) setExpandedZone(found.zone);
+        }
+      } catch {
+        // Ignore parse errors
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [isAuthenticated]);
 
   React.useEffect(() => {
     try {
@@ -430,6 +484,14 @@ export const App: React.FC = () => {
     setExpandedZone(scr.zone);
     setActiveScreen(scr.code);
     setMobileMenuOpen(false);
+    try {
+      const nextUrl = `${window.location.pathname}?screen=${encodeURIComponent(scr.code)}`;
+      if (window.location.search !== `?screen=${encodeURIComponent(scr.code)}`) {
+        window.history.pushState({ screen: scr.code, viewMode: 'SCREEN_DETAIL' }, '', nextUrl);
+      }
+    } catch {
+      // Ignore history errors
+    }
   };
 
   const handleTriggerLockoutDemo = async () => {

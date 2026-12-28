@@ -152,6 +152,200 @@ interface StudentWeaknessProfile {
   attemptHistory?: StudentAttemptRecord[];
 }
 
+interface SavedQuestionAnswer {
+  selectedOption?: string;
+  selectedOptionText?: string;
+  writtenAnswer?: string;
+  imageDataUrl?: string;
+  imageFileName?: string;
+  outcome?: 'correct' | 'wrong' | 'viewed_solution' | 'submitted';
+  submittedAt: string;
+}
+
+function formatShortNow(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())} · ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+}
+
+function compressImageDataUrl(rawDataUrl: string, maxWidth = 880, quality = 0.72): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch {
+        resolve(rawDataUrl);
+      }
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
+function classifyTopicGroup(subject: string, topic: string): string {
+  const s = (subject || '').toLowerCase();
+  const t = (topic || '').toLowerCase();
+
+  if (s.includes('toán')) {
+    if (t.includes('oxyz') || t.includes('hình học') || t.includes('mặt cầu') || t.includes('đường thẳng') || t.includes('thể tích') || t.includes('khối chóp') || t.includes('vectơ') || t.includes('tọa độ') || t.includes('trung điểm') || t.includes('tam giác') || t.includes('côsin') || t.includes('hệ thức lượng')) {
+      return 'Hình học & Tọa độ (Oxyz / Hệ thức lượng)';
+    }
+    if (t.includes('xác suất') || t.includes('thống kê') || t.includes('phương sai') || t.includes('tổ hợp') || t.includes('bayes')) {
+      return 'Xác suất & Thống kê';
+    }
+    if (t.includes('tích phân') || t.includes('nguyên hàm') || t.includes('hàm số') || t.includes('cực trị') || t.includes('tiệm cận') || t.includes('đơn điệu') || t.includes('gtln') || t.includes('giá trị lớn nhất') || t.includes('mũ') || t.includes('logarit') || t.includes('đạo hàm') || t.includes('tương giao') || t.includes('khảo sát') || t.includes('giới hạn') || t.includes('tiếp tuyến')) {
+      return 'Giải tích (Hàm số, Mũ – Logarit, Nguyên hàm – Tích phân)';
+    }
+    return 'Đại số, Lượng giác & Dãy số';
+  }
+
+  if (s.includes('vật lý') || (s.includes('lý') && !s.includes('địa'))) {
+    if (t.includes('dao động') || t.includes('con lắc') || t.includes('sóng') || t.includes('giao thoa') || t.includes('năng lượng dao động')) {
+      return 'Dao động & Sóng cơ';
+    }
+    if (t.includes('nhiệt') || t.includes('boyle') || t.includes('kelvin') || t.includes('khí lý tưởng') || t.includes('nóng chảy')) {
+      return 'Vật lý Nhiệt & Khí lý tưởng';
+    }
+    if (t.includes('từ trường') || t.includes('lực từ') || t.includes('từ thông') || t.includes('hạt nhân') || t.includes('phóng xạ') || t.includes('hụt khối')) {
+      return 'Từ trường & Vật lý Hạt nhân';
+    }
+    if (t.includes('điện') || t.includes('coulomb') || t.includes('ohm') || t.includes('tụ điện') || t.includes('rlc') || t.includes('cảm kháng') || t.includes('công suất')) {
+      return 'Điện xoay chiều & Điện trường';
+    }
+    return 'Cơ học, Động học & Bảo toàn';
+  }
+
+  if (s.includes('hóa')) {
+    if (t.includes('este') || t.includes('lipit') || t.includes('xà phòng') || t.includes('glucozơ') || t.includes('saccarozơ') || t.includes('cacbohiđrat') || t.includes('amin') || t.includes('polime') || t.includes('anken') || t.includes('ankan') || t.includes('brom') || t.includes('markovnikov')) {
+      return 'Hóa Hữu cơ (Este, Cacbohiđrat, Amin, Polime, Hiđrocacbon)';
+    }
+    if (t.includes('pin') || t.includes('điện phân') || t.includes('anot') || t.includes('catot') || t.includes('ăn mòn') || t.includes('điện hóa')) {
+      return 'Điện hóa học & Pin điện';
+    }
+    if (t.includes('kim loại') || t.includes('phức chất') || t.includes('phối tử') || t.includes('fe') || t.includes('crom') || t.includes('đồng')) {
+      return 'Kim loại chuyển tiếp & Phức chất';
+    }
+    return 'Hóa Đại cương, Cấu tạo Nguyên tử & Cân bằng';
+  }
+
+  if (s.includes('văn')) {
+    if (t.includes('biện pháp') || t.includes('tu từ') || t.includes('phong cách') || t.includes('thao tác') || t.includes('phương thức')) {
+      return 'Đọc hiểu & Tiếng Việt';
+    }
+    if (t.includes('nghị luận') || t.includes('thuyết phục') || t.includes('liên hệ')) {
+      return 'Nghị luận Xã hội & Văn học';
+    }
+    if (t.includes('thơ') || t.includes('cấu tứ') || t.includes('trữ tình') || t.includes('tả cảnh') || t.includes('ước lệ') || t.includes('đường luật') || t.includes('nhân đạo')) {
+      return 'Thơ ca (Hiện đại & Trung đại)';
+    }
+    return 'Truyện ngắn, Ký, Hài kịch & Văn học Dân gian';
+  }
+
+  if (s.includes('anh')) {
+    if (t.includes('phát âm') || t.includes('trọng âm') || t.includes('giao tiếp')) {
+      return 'Phát âm, Trọng âm & Giao tiếp';
+    }
+    if (t.includes('từ vựng') || t.includes('đồng nghĩa') || t.includes('cụm động từ') || t.includes('collocation') || t.includes('từ loại') || t.includes('green living')) {
+      return 'Từ vựng, Collocations & Đọc hiểu';
+    }
+    if (t.includes('viết lại') || t.includes('lỗi sai') || t.includes('sắp xếp') || t.includes('chủ động')) {
+      return 'Viết lại câu & Tìm lỗi sai';
+    }
+    return 'Ngữ pháp trọng tâm (Thì, Bị động, Điều kiện, MĐQH)';
+  }
+
+  if (s.includes('sinh')) {
+    if (t.includes('dna') || t.includes('mã di truyền') || t.includes('đột biến') || t.includes('operon') || t.includes('nucleotit')) {
+      return 'Di truyền Phân tử & Biến dị';
+    }
+    if (t.includes('phân li') || t.includes('liên kết') || t.includes('hardy') || t.includes('quần thể') || t.includes('menđen')) {
+      return 'Quy luật Di truyền & Quần thể';
+    }
+    if (t.includes('tiến hóa') || t.includes('tương đồng') || t.includes('loài') || t.includes('bằng chứng')) {
+      return 'Tiến hóa & Chọn lọc Tự nhiên';
+    }
+    if (t.includes('cộng sinh') || t.includes('thức ăn') || t.includes('sinh thái') || t.includes('diễn thế') || t.includes('đa dạng')) {
+      return 'Sinh thái học & Hệ sinh thái';
+    }
+    return 'Sinh học Cơ thể (Quang hợp, Hô hấp, Tuần hoàn, Miễn dịch)';
+  }
+
+  if (s.includes('sử')) {
+    if (t.includes('i-an-ta') || t.includes('asean') || t.includes('chiến tranh lạnh') || t.includes('liên hợp quốc')) {
+      return 'Lịch sử Thế giới & Quan hệ Quốc tế';
+    }
+    if (t.includes('tháng tám') || t.includes('cmt8') || t.includes('điện biên phủ') || t.includes('giơ-ne-vơ')) {
+      return 'Cách mạng tháng Tám & Kháng chiến chống Pháp (1945–1954)';
+    }
+    if (t.includes('đồng khởi') || t.includes('trên không') || t.includes('hồ chí minh') || t.includes('pa-ri') || t.includes('1975')) {
+      return 'Kháng chiến chống Mỹ cứu nước (1954–1975)';
+    }
+    return 'Công cuộc Đổi mới & Lịch sử Bảo vệ Tổ quốc';
+  }
+
+  if (s.includes('địa')) {
+    if (t.includes('vị trí') || t.includes('nhiệt đới') || t.includes('gió mùa') || t.includes('đất') || t.includes('biển đông')) {
+      return 'Địa lý Tự nhiên & Biển Đông';
+    }
+    if (t.includes('dân số') || t.includes('dân cư') || t.includes('lao động') || t.includes('đô thị') || t.includes('việc làm')) {
+      return 'Địa lý Dân cư & Đô thị hóa';
+    }
+    if (t.includes('biểu đồ') || t.includes('mật độ') || t.includes('cán cân') || t.includes('năng suất') || t.includes('atlat')) {
+      return 'Kỹ năng Atlat, Bảng số liệu & Biểu đồ';
+    }
+    return 'Địa lý Kinh tế Ngành & Các Vùng Kinh tế';
+  }
+
+  if (s.includes('gdkt')) {
+    if (t.includes('gdp') || t.includes('hdi') || t.includes('bền vững') || t.includes('hội nhập') || t.includes('cung') || t.includes('lạm phát') || t.includes('cạnh tranh') || t.includes('thất nghiệp') || t.includes('tài chính')) {
+      return 'Kinh tế học & Phát triển Kinh tế';
+    }
+    if (t.includes('bảo hiểm') || t.includes('an sinh') || t.includes('kế hoạch kinh doanh') || t.includes('csr')) {
+      return 'Bảo hiểm, An sinh Xã hội & Kinh doanh';
+    }
+    if (t.includes('unclos') || t.includes('biển') || t.includes('chủ quyền') || t.includes('quốc tế')) {
+      return 'Pháp luật Quốc tế & Chủ quyền Biển đảo';
+    }
+    return 'Pháp luật Công dân, Thuế & Quyền sở hữu';
+  }
+
+  if (s.includes('tin')) {
+    if (t.includes('html') || t.includes('css') || t.includes('box model') || t.includes('form') || t.includes('thẻ')) {
+      return 'Thiết kế Web (HTML5 & CSS3)';
+    }
+    if (t.includes('sql') || t.includes('khóa chính') || t.includes('khóa ngoại') || t.includes('select') || t.includes('group by') || t.includes('tổng hợp')) {
+      return 'Cơ sở Dữ liệu Quan hệ & SQL';
+    }
+    if (t.includes('python') || t.includes('tìm kiếm') || t.includes('list') || t.includes('đệ quy') || t.includes('range') || t.includes('số chẵn')) {
+      return 'Lập trình Python & Thuật toán';
+    }
+    return 'Trí tuệ Nhân tạo (AI), Mạng & An toàn Thông tin';
+  }
+
+  if (s.includes('công nghệ')) {
+    if (t.includes('3 pha') || t.includes('điện áp') || t.includes('an toàn điện') || t.includes('truyền tải')) {
+      return 'Kỹ thuật Điện & Hệ thống Điện 3 pha';
+    }
+    if (t.includes('điốt') || t.includes('logic') || t.includes('transistor') || t.includes('vi điều khiển') || t.includes('cảm biến') || t.includes('chấp hành') || t.includes('analog') || t.includes('tưới cây')) {
+      return 'Điện tử, Mạch Logic & Vi điều khiển IoT';
+    }
+    return 'Thiết kế Kỹ thuật, Cơ khí CNC, In 3D & Động cơ';
+  }
+
+  return 'Chuyên đề Trọng tâm';
+}
+
 function renderRichText(text: string): React.ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
@@ -180,12 +374,65 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
     }
   })();
 
+  const initialTutorUrl = (() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      return {
+        view: p.get('view'),
+        subject: p.get('subject'),
+        setId: p.get('set'),
+      };
+    } catch {
+      return { view: null, subject: null, setId: null };
+    }
+  })();
+
+  const pushTutorUrl = (opts: { view?: 'overview' | 'analysis' | 'study'; subject?: string | null; setId?: string | null }) => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.set('screen', 'SCR-STU-07');
+      if (!opts.view || opts.view === 'overview') {
+        params.delete('view');
+        params.delete('subject');
+        params.delete('set');
+      } else {
+        params.set('view', opts.view);
+        if (opts.subject) params.set('subject', opts.subject);
+        else params.delete('subject');
+        if (opts.setId) params.set('set', opts.setId);
+        else params.delete('set');
+      }
+      const nextSearch = `?${params.toString()}`;
+      if (window.location.search !== nextSearch) {
+        window.history.pushState(
+          { screen: 'SCR-STU-07', ...opts },
+          '',
+          `${window.location.pathname}${nextSearch}`
+        );
+      }
+    } catch {
+      // Ignore history errors
+    }
+  };
+
+  // Tách 3 trang có hỗ trợ đầy đủ nút Back (←) / Forward (→) của trình duyệt:
+  // Trang 1 (overview): Tổng quan & Chọn Môn | Trang 2 (analysis): Phân tích chi tiết | Trang 3 (study): Luyện đề & Gia sư AI
+  const [activeStudySubject, setActiveStudySubject] = useState<string | null>(
+    initialTutorUrl.view === 'study' && initialTutorUrl.subject
+      ? initialTutorUrl.subject
+      : initialTutorUrl.view === 'analysis'
+      ? null
+      : savedTutor?.activeStudySubject || null
+  );
+
   // Chế độ học: SINGLE (từng bài lẻ 1 câu) | EXAM_SET (làm theo Bộ Đề)
-  const [studyMode, setStudyMode] = useState<'SINGLE' | 'EXAM_SET'>(savedTutor?.studyMode || 'SINGLE');
+  const [studyMode, setStudyMode] = useState<'SINGLE' | 'EXAM_SET'>(savedTutor?.studyMode || 'EXAM_SET');
   const [examSets, setExamSets] = useState<ExamSetInfo[]>([]);
   const [allBankQuestions, setAllBankQuestions] = useState<TutorExam[]>([]);
-  const [selectedSetId, setSelectedSetId] = useState<string>(savedTutor?.selectedSetId || '');
-  const [inExamSetSession, setInExamSetSession] = useState<boolean>(Boolean(savedTutor?.inExamSetSession));
+  const [selectedSetId, setSelectedSetId] = useState<string>(initialTutorUrl.setId || savedTutor?.selectedSetId || '');
+  const [inExamSetSession, setInExamSetSession] = useState<boolean>(
+    initialTutorUrl.setId ? true : Boolean(savedTutor?.inExamSetSession)
+  );
   const [setLastQuestionMap, setSetLastQuestionMap] = useState<Record<string, string>>(
     savedTutor?.setLastQuestionMap || {}
   );
@@ -206,6 +453,10 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
   const [examOutcomeMap, setExamOutcomeMap] = useState<Record<string, 'correct' | 'wrong' | 'viewed_solution'>>(
     savedTutor?.examOutcomeMap || {}
   );
+  // Lưu đáp án (Trắc nghiệm, Tự luận văn bản, Ảnh bài giải viết tay) cho từng câu — chỉ xóa khi bấm Làm lại!
+  const [savedAnswersMap, setSavedAnswersMap] = useState<Record<string, SavedQuestionAnswer>>(
+    savedTutor?.savedAnswersMap || {}
+  );
   const [pendingSolutionConfirm, setPendingSolutionConfirm] = useState(false);
 
   const [subject, setSubject] = useState('Toán 12');
@@ -217,7 +468,49 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
   const [selectedOption, setSelectedOption] = useState<string | null>(savedTutor?.selectedOption || null);
   const [optionResult, setOptionResult] = useState<'correct' | 'wrong' | null>(savedTutor?.optionResult || null);
   const [studentProfile, setStudentProfile] = useState<StudentWeaknessProfile | null>(null);
-  const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
+  const [expandedSubject, setExpandedSubject] = useState<string | null>(
+    initialTutorUrl.view === 'analysis' && initialTutorUrl.subject ? initialTutorUrl.subject : null
+  );
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  // Lắng nghe nút Back (←) / Forward (→) của trình duyệt để chuyển mượt giữa 3 trang & Bộ Đề
+  useEffect(() => {
+    const onPopState = () => {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const view = p.get('view');
+        const subj = p.get('subject');
+        const setId = p.get('set');
+        if (view === 'study' && subj) {
+          setExpandedSubject(null);
+          setActiveStudySubject(subj);
+          setSubject(subj);
+          setSetSubjectFilter(subj);
+          if (setId) {
+            setSelectedSetId(setId);
+            setInExamSetSession(true);
+            setStudyMode('EXAM_SET');
+          } else {
+            setInExamSetSession(false);
+          }
+        } else if (view === 'analysis' && subj) {
+          setActiveStudySubject(null);
+          setInExamSetSession(false);
+          setExpandedSubject(subj);
+          setSubject(subj);
+        } else {
+          setActiveStudySubject(null);
+          setExpandedSubject(null);
+          setInExamSetSession(false);
+          setResumePromptSetId(null);
+        }
+      } catch {
+        // Ignore URL errors
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const handwritingInputRef = useRef<HTMLInputElement | null>(null);
@@ -241,6 +534,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
       localStorage.setItem(
         tutorStorageKey,
         JSON.stringify({
+          activeStudySubject,
           studyMode,
           selectedSetId,
           inExamSetSession,
@@ -250,6 +544,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
           optionResult,
           solutionViewedMap,
           examOutcomeMap,
+          savedAnswersMap,
           messages,
           prompt,
         })
@@ -259,6 +554,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
     }
   }, [
     tutorStorageKey,
+    activeStudySubject,
     studyMode,
     selectedSetId,
     inExamSetSession,
@@ -268,6 +564,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
     optionResult,
     solutionViewedMap,
     examOutcomeMap,
+    savedAnswersMap,
     messages,
     prompt,
   ]);
@@ -303,10 +600,52 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
 
   // Tự động đồng bộ môn đang học cho thanh Gợi ý nhanh & dropdown khi đổi bài / đổi bộ đề
   useEffect(() => {
-    if (activeExam?.subject) {
+    if (activeStudySubject) {
+      setSubject(activeStudySubject);
+      setSetSubjectFilter(activeStudySubject);
+    } else if (activeExam?.subject) {
       setSubject(activeExam.subject);
     }
-  }, [activeExam?.subject]);
+  }, [activeStudySubject, activeExam?.subject]);
+
+  const enterSubjectWorkspace = (chosenSubject: string, initialMode: 'EXAM_SET' | 'SINGLE' = 'EXAM_SET') => {
+    setExpandedSubject(null);
+    setActiveStudySubject(chosenSubject);
+    setSubject(chosenSubject);
+    setSetSubjectFilter(chosenSubject);
+    setSetPage(1);
+    setStudyMode(initialMode);
+    setInExamSetSession(false);
+    setResumePromptSetId(null);
+    setPendingSolutionConfirm(false);
+    // Nếu đang có activeExam thuộc môn khác -> bỏ ghim để học sinh tập trung đúng môn vừa chọn
+    if (activeExam && activeExam.subject !== chosenSubject) {
+      setActiveExam(null);
+      setSelectedOption(null);
+      setOptionResult(null);
+    }
+    pushTutorUrl({ view: 'study', subject: chosenSubject, setId: null });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openSubjectAnalysisPage = (chosenSubject: string) => {
+    setActiveStudySubject(null);
+    setInExamSetSession(false);
+    setResumePromptSetId(null);
+    setExpandedSubject(chosenSubject);
+    setSubject(chosenSubject);
+    pushTutorUrl({ view: 'analysis', subject: chosenSubject, setId: null });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const returnToOverviewPage = () => {
+    setActiveStudySubject(null);
+    setExpandedSubject(null);
+    setInExamSetSession(false);
+    setResumePromptSetId(null);
+    pushTutorUrl({ view: 'overview' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const currentSetQuestions = allBankQuestions
     .filter((q) => q.examSetId === selectedSetId)
@@ -323,7 +662,8 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
     if (q.examSetId) {
       setSetLastQuestionMap((prev) => ({ ...prev, [q.examSetId!]: q.id }));
     }
-    setSelectedOption(null);
+    const savedAns = savedAnswersMap[q.id];
+    setSelectedOption(savedAns?.selectedOption || null);
     setOptionResult(examOutcomeMap[q.id] === 'correct' ? 'correct' : examOutcomeMap[q.id] === 'wrong' ? 'wrong' : null);
     setPendingSolutionConfirm(false);
     if (announceInChat) {
@@ -336,6 +676,29 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
           citation: `Kho đề MySQL (${q.id})`,
         },
       ]);
+    }
+  };
+
+  const handleResetSingleQuestion = (examId: string) => {
+    setSavedAnswersMap((prev) => {
+      const next = { ...prev };
+      delete next[examId];
+      return next;
+    });
+    setExamOutcomeMap((prev) => {
+      const next = { ...prev };
+      delete next[examId];
+      return next;
+    });
+    setSolutionViewedMap((prev) => {
+      const next = { ...prev };
+      delete next[examId];
+      return next;
+    });
+    if (activeExam?.id === examId) {
+      setSelectedOption(null);
+      setOptionResult(null);
+      setPendingSolutionConfirm(false);
     }
   };
 
@@ -365,6 +728,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
     setResumePromptSetId(null);
     setInExamSetSession(true);
     setPendingSolutionConfirm(false);
+    pushTutorUrl({ view: 'study', subject: activeStudySubject || subject, setId });
 
     if (modeChoice === 'RESTART') {
       // Xóa tiến trình phiên của riêng bộ đề này để làm lại từ đầu
@@ -374,6 +738,11 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
         return next;
       });
       setSolutionViewedMap((prev) => {
+        const next = { ...prev };
+        qs.forEach((q) => delete next[q.id]);
+        return next;
+      });
+      setSavedAnswersMap((prev) => {
         const next = { ...prev };
         qs.forEach((q) => delete next[q.id]);
         return next;
@@ -517,7 +886,8 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
   const callTutor = async (
     userDisplayText: string,
     payload: { prompt: string; active_exam_id?: string; action?: string; solution_viewed_before_correct?: boolean },
-    pickedLetter?: string
+    pickedLetter?: string,
+    pickedOptionText?: string
   ) => {
     if (loading) return;
     if (userDisplayText) {
@@ -563,28 +933,63 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
 
         const examKey = returnedExam?.id || activeExam?.id;
         if (pickedLetter) {
+          const outcomeVal: 'correct' | 'wrong' | 'viewed_solution' = viewedFlag
+            ? 'viewed_solution'
+            : data.is_correct
+            ? 'correct'
+            : 'wrong';
           setSelectedOption(pickedLetter);
           setOptionResult(data.is_correct ? 'correct' : 'wrong');
           if (examKey) {
             setExamOutcomeMap((prev) => ({
               ...prev,
-              [examKey]: viewedFlag ? 'viewed_solution' : data.is_correct ? 'correct' : 'wrong',
+              [examKey]: outcomeVal,
+            }));
+            setSavedAnswersMap((prev) => ({
+              ...prev,
+              [examKey]: {
+                ...prev[examKey],
+                selectedOption: pickedLetter,
+                selectedOptionText: pickedOptionText || `Đáp án ${pickedLetter}`,
+                outcome: outcomeVal,
+                submittedAt: formatShortNow(),
+              },
             }));
           }
         } else if (data.intent === 'CORRECT_ANSWER') {
+          const outcomeVal: 'correct' | 'viewed_solution' = viewedFlag ? 'viewed_solution' : 'correct';
           setOptionResult('correct');
           if (examKey) {
             setExamOutcomeMap((prev) => ({
               ...prev,
-              [examKey]: viewedFlag ? 'viewed_solution' : 'correct',
+              [examKey]: outcomeVal,
+            }));
+            setSavedAnswersMap((prev) => ({
+              ...prev,
+              [examKey]: {
+                ...prev[examKey],
+                writtenAnswer: payload.prompt,
+                outcome: outcomeVal,
+                submittedAt: formatShortNow(),
+              },
             }));
           }
         } else if (data.intent === 'WRONG_ANSWER') {
+          const outcomeVal: 'wrong' | 'viewed_solution' = viewedFlag ? 'viewed_solution' : 'wrong';
           setOptionResult('wrong');
           if (examKey) {
             setExamOutcomeMap((prev) => ({
               ...prev,
-              [examKey]: viewedFlag ? 'viewed_solution' : 'wrong',
+              [examKey]: outcomeVal,
+            }));
+            setSavedAnswersMap((prev) => ({
+              ...prev,
+              [examKey]: {
+                ...prev[examKey],
+                writtenAnswer: payload.prompt,
+                outcome: outcomeVal,
+                submittedAt: formatShortNow(),
+              },
             }));
           }
         }
@@ -693,23 +1098,43 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
         active_exam_id: activeExam.id,
         solution_viewed_before_correct: Boolean(solutionViewedMap[activeExam.id]),
       },
-      letter
+      letter,
+      optionText
     );
   };
 
-  // Cải tiến 5: Gửi ảnh bài giải viết tay cho Qwen2.5-VL Vision OCR chấm từng dòng
+  // Cải tiến 5: Gửi ảnh bài giải viết tay cho Qwen2.5-VL Vision OCR chấm từng dòng & LƯU LẠI ẢNH cho câu đang làm
   const handleUploadHandwriting = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const currentExamId = activeExam?.id || '';
+    const noteSnapshot = prompt.trim();
     const reader = new FileReader();
     reader.onload = async () => {
-      const base64 = typeof reader.result === 'string' ? reader.result : '';
+      const rawBase64 = typeof reader.result === 'string' ? reader.result : '';
+      const compressedDataUrl = rawBase64 ? await compressImageDataUrl(rawBase64) : '';
+
+      // Lưu ngay ảnh bài giải (và ghi chú nếu có) vào câu hỏi đang làm — chỉ xóa khi bấm Làm lại
+      if (currentExamId && compressedDataUrl) {
+        setSavedAnswersMap((prev) => ({
+          ...prev,
+          [currentExamId]: {
+            ...prev[currentExamId],
+            imageDataUrl: compressedDataUrl,
+            imageFileName: file.name,
+            writtenAnswer: noteSnapshot || prev[currentExamId]?.writtenAnswer,
+            outcome: prev[currentExamId]?.outcome || 'submitted',
+            submittedAt: formatShortNow(),
+          },
+        }));
+      }
+
       setMessages((prev) => [
         ...prev,
         {
           id: `u-img-${Date.now()}`,
           role: 'user',
-          text: `📷 Đã gửi ảnh bài giải viết tay: **${file.name}**${activeExam ? ` (Bài ${activeExam.id})` : ''}`,
+          text: `📷 Đã gửi ảnh bài giải viết tay: **${file.name}**${currentExamId ? ` (Bài ${currentExamId})` : ''}`,
         },
       ]);
       setLoading(true);
@@ -718,16 +1143,32 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            active_exam_id: activeExam?.id || '',
+            active_exam_id: currentExamId,
             file_name: file.name,
-            image_base64: base64.slice(0, 60000),
-            student_note: prompt.trim(),
+            image_base64: rawBase64.slice(0, 60000),
+            student_note: noteSnapshot,
             username: session.username,
             student_code: studentCode,
           }),
         });
         if (res.ok) {
           const data = await res.json();
+          if (currentExamId) {
+            setExamOutcomeMap((prev) => ({
+              ...prev,
+              [currentExamId]: prev[currentExamId] || 'correct',
+            }));
+            setSavedAnswersMap((prev) => ({
+              ...prev,
+              [currentExamId]: {
+                ...prev[currentExamId],
+                imageDataUrl: compressedDataUrl || prev[currentExamId]?.imageDataUrl,
+                imageFileName: file.name,
+                outcome: prev[currentExamId]?.outcome === 'viewed_solution' ? 'viewed_solution' : 'correct',
+                submittedAt: formatShortNow(),
+              },
+            }));
+          }
           setMessages((prev) => [
             ...prev,
             {
@@ -753,6 +1194,11 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
 
   return (
     <div className="space-y-4">
+      {/* =====================================================================
+          TRANG 1: TỔNG QUAN TIẾN TRÌNH CÁ NHÂN HÓA & CHỌN MÔN HỌC
+          ===================================================================== */}
+      {!activeStudySubject && !expandedSubject && (
+        <>
       {/* 1. Thẻ Tiến trình Cá nhân hóa — Đồng bộ Hồ sơ Học sinh + Bài thi Giáo viên giao + Luyện AI */}
       {studentProfile && (
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
@@ -777,7 +1223,9 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
                 <button
                   type="button"
                   onClick={() => {
-                    setStudyMode('SINGLE');
+                    const weakTopicObj = studentProfile.topics.find((t) => t.topic === studentProfile.weakestTopic);
+                    const targetSubj = weakTopicObj?.subject || 'Toán 12';
+                    enterSubjectWorkspace(targetSubj, 'SINGLE');
                     callTutor(`Cho mình luyện ngay phần yếu nhất: ${studentProfile.weakestTopic}`, {
                       prompt: `Cho mình luyện ${studentProfile.weakestTopic}`,
                       action: 'NEXT_EXAM',
@@ -839,103 +1287,197 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
             </div>
           )}
 
-          {/* TẦNG 1: Các Môn học — Bấm vào từng Môn mới mở Tầng 2 (Chuyên đề yếu & Nhận xét GV môn đó) */}
-          <div className="mt-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800">
-                Phân tích theo Môn học (Bấm vào 1 môn để xem chi tiết phần yếu bên trong):
-              </span>
-              {expandedSubject && (
-                <button
-                  type="button"
-                  onClick={() => setExpandedSubject(null)}
-                  className="text-[11px] font-semibold text-[#2563EB] hover:underline"
-                >
-                  Thu gọn chi tiết môn {expandedSubject}
-                </button>
-              )}
+          {/* Lưới Thống nhất 11 Môn học: Gộp Tiến trình + Chọn Đề Làm + Phân tích Chi tiết */}
+          <div className="mt-4">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                  <Layers className="h-4 w-4 text-[#2563EB]" />
+                  Danh mục {tutorSubjectOptions.length} Môn THPT · Chọn đề làm hoặc xem Phân tích chi tiết
+                </h4>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Mỗi môn tích hợp sẵn mức nắm vững, số bộ đề trong Kho ({examSets.length} bộ đề) và 2 thao tác nhanh ngay bên dưới.
+                </p>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-6">
-              {(studentProfile.subjectSummaries || []).map((subj) => {
-                const isOpen = expandedSubject === subj.subject;
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {tutorSubjectOptions.map((subjName) => {
+                const subjStat = studentProfile.subjectSummaries?.find((st) => st.subject === subjName);
+                const mastery = subjStat?.mastery ?? 85;
+                const weakTopicCount = subjStat?.weakTopicCount ?? 0;
+                const subjSets = examSets.filter((s) => s.subject === subjName);
+                const subjQuestions = allBankQuestions.filter((q) => q.subject === subjName);
+                const answeredInSubj = subjQuestions.filter((q) => Boolean(examOutcomeMap[q.id])).length;
+                const isOpen = expandedSubject === subjName;
+
                 return (
-                  <button
-                    key={subj.subject}
-                    type="button"
-                    onClick={() => {
-                      const next = isOpen ? null : subj.subject;
-                      setExpandedSubject(next);
-                      if (next) setSubject(next);
-                    }}
-                    className={`rounded-lg border p-3 text-left transition-all ${
+                  <div
+                    key={subjName}
+                    className={`flex flex-col justify-between rounded-xl border p-3.5 transition-all ${
                       isOpen
-                        ? 'border-[#2563EB] bg-blue-50/60 ring-1 ring-[#2563EB]'
-                        : 'border-slate-200/80 bg-slate-50/60 hover:border-[#2563EB]/60 hover:bg-white'
+                        ? 'border-[#2563EB] bg-blue-50/40 ring-1 ring-[#2563EB]'
+                        : 'border-slate-200/90 bg-slate-50/40 hover:border-[#2563EB]/60 hover:bg-white hover:shadow-sm'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="truncate text-xs font-bold text-slate-900">{subj.subject}</span>
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
-                          isOpen ? 'rotate-180 text-[#2563EB]' : ''
-                        }`}
-                      />
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-bold text-slate-900">{subjName}</span>
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold ${
+                            mastery < 70
+                              ? 'bg-rose-50 text-rose-700'
+                              : mastery < 82
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {mastery}%
+                        </span>
+                      </div>
+
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className={`h-full rounded-full ${
+                            mastery < 70
+                              ? 'bg-rose-500'
+                              : mastery < 82
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                          }`}
+                          style={{ width: `${mastery}%` }}
+                        />
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-slate-600">
+                        <span className="rounded bg-blue-50 px-1.5 py-0.5 font-semibold text-[#2563EB]">
+                          {subjSets.length} bộ đề
+                        </span>
+                        <span className="rounded bg-white px-1.5 py-0.5 border border-slate-200/80">
+                          {subjQuestions.length} câu hỏi
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-semibold ${
+                            weakTopicCount > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {weakTopicCount > 0 ? `${weakTopicCount} phần yếu` : 'Ổn định'}
+                        </span>
+                      </div>
+                      {answeredInSubj > 0 && (
+                        <p className="mt-1.5 font-mono text-[10px] text-slate-500">
+                          Đã làm {answeredInSubj}/{subjQuestions.length} câu trong phiên
+                        </p>
+                      )}
                     </div>
-                    <div className="mt-1 flex items-baseline justify-between">
-                      <span className="font-mono text-sm font-bold text-slate-900">{subj.mastery}%</span>
-                      <span
-                        className={`text-[10px] font-semibold ${
-                          subj.mastery < 70
-                            ? 'text-rose-600'
-                            : subj.mastery < 82
-                            ? 'text-amber-600'
-                            : 'text-emerald-600'
-                        }`}
+
+                    {/* 2 nút chọn ở dưới mỗi thẻ môn: Chọn đề làm & Phân tích chi tiết */}
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200/70 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => enterSubjectWorkspace(subjName, 'EXAM_SET')}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]"
                       >
-                        {subj.mastery < 70 ? 'Cần cải thiện' : subj.mastery < 82 ? 'Khá' : 'Thế mạnh'}
-                      </span>
+                        <Play className="h-3 w-3" />
+                        Chọn đề làm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openSubjectAnalysisPage(subjName)}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:border-[#2563EB]/60 hover:text-[#2563EB]"
+                      >
+                        <span>Phân tích chi tiết</span>
+                        <ChevronRight className="h-3 w-3" />
+                      </button>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                      <div
-                        className={`h-full rounded-full ${
-                          subj.mastery < 70
-                            ? 'bg-rose-500'
-                            : subj.mastery < 82
-                            ? 'bg-amber-500'
-                            : 'bg-emerald-500'
-                        }`}
-                        style={{ width: `${subj.mastery}%` }}
-                      />
-                    </div>
-                    <div className="mt-1.5 truncate text-[10px] text-slate-500">
-                      {subj.weakTopicCount > 0 ? `${subj.weakTopicCount} phần yếu` : 'Ổn định'}
-                    </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           </div>
+        </div>
+      )}
+        </>
+      )}
 
-          {/* TẦNG 2: Chỉ hiển thị khi học sinh bấm chọn 1 Môn học */}
-          {expandedSubject && (
-            <div className="mt-3 space-y-3 rounded-xl border border-blue-200 bg-blue-50/30 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-xs font-bold text-[#2563EB]">
-                  Chi tiết điểm yếu &amp; đánh giá Giáo viên — Môn {expandedSubject}
-                </h4>
-                <span className="text-[11px] text-slate-500">
-                  Bấm vào bất kỳ chuyên đề nào bên dưới để Gia sư AI ra bài luyện ngay
+      {/* =====================================================================
+          TRANG 2: TRANG PHÂN TÍCH CHI TIẾT RIÊNG CỦA MÔN HỌC (NHÓM THEO MẢNG KIẾN THỨC)
+          ===================================================================== */}
+      {!activeStudySubject && expandedSubject && studentProfile && (
+        <div className="space-y-4">
+          {/* Thanh điều hướng đầu trang Phân tích chi tiết */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-gradient-to-r from-blue-50/80 to-white px-4 py-3 shadow-sm">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={returnToOverviewPage}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#2563EB] hover:text-[#2563EB]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Quay lại Tổng quan &amp; Chọn Môn
+              </button>
+              <div className="h-5 w-px bg-slate-200" />
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold text-slate-900">
+                  Phân tích chi tiết môn {expandedSubject}
                 </span>
+                {(() => {
+                  const stat = studentProfile.subjectSummaries?.find((st) => st.subject === expandedSubject);
+                  const pct = stat?.mastery ?? 85;
+                  return (
+                    <StatusPill tone={pct < 70 ? 'danger' : pct < 82 ? 'warning' : 'success'}>
+                      Mức nắm vững: {pct}%
+                    </StatusPill>
+                  );
+                })()}
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={expandedSubject}
+                onChange={(e) => openSubjectAnalysisPage(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#2563EB] focus:outline-none"
+              >
+                {tutorSubjectOptions.map((s) => (
+                  <option key={s} value={s}>
+                    Xem phân tích: {s}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = expandedSubject;
+                  setExpandedSubject(null);
+                  enterSubjectWorkspace(target, 'EXAM_SET');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1D4ED8]"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Chọn đề làm môn {expandedSubject}
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900">
+                Bản đồ chuyên đề theo Nhóm kiến thức &amp; Nhận xét Giáo viên — {expandedSubject}
+              </h4>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Các chuyên đề được gom theo từng mảng kiến thức chuẩn GDPT 2018. Bấm vào bất kỳ chuyên đề nào bên dưới để vào luyện ngay với Gia sư AI!
+              </p>
+            </div>
 
               {/* Đánh giá của Giáo viên thuộc đúng môn đang chọn */}
               {(studentProfile.teacherAssessments || [])
                 .filter((ta) => ta.subject === expandedSubject)
                 .map((ta) => (
-                  <div key={ta.id} className="rounded-lg border border-blue-200/80 bg-white px-3.5 py-2.5">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div key={ta.id} className="rounded-lg border border-blue-200/80 bg-blue-50/30 px-4 py-3">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="flex items-center gap-1.5 font-bold text-[#2563EB]">
-                        <UserCheck className="h-3.5 w-3.5" />
+                        <UserCheck className="h-4 w-4" />
                         {ta.assignmentTitle} · {ta.teacherName}
                       </span>
                       <span className="font-mono font-bold text-slate-800">
@@ -946,62 +1488,198 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
                   </div>
                 ))}
 
-              {/* Các chuyên đề thuộc đúng môn đang chọn */}
+              {/* Nhóm các chuyên đề theo mảng kiến thức (VD Toán: Giải tích, Hình học, Xác suất...) */}
               {(() => {
                 const subTopics = studentProfile.topics.filter((t) => t.subject === expandedSubject);
                 if (subTopics.length === 0) {
                   return (
-                    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-3 text-xs text-slate-600">
-                      Chưa có chuyên đề nào trong Kho Đề của môn <strong>{expandedSubject}</strong>. Ban Giám hiệu có thể thêm bộ đề môn này ở trang <code className="font-mono">SCR-ADM-08</code>!
+                    <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
+                      Chưa có chuyên đề nào trong Kho Đề của môn <strong>{expandedSubject}</strong>.
                     </div>
                   );
                 }
+
+                const groupedMap = new Map<string, StudentTopicStat[]>();
+                subTopics.forEach((t) => {
+                  const grp = classifyTopicGroup(expandedSubject, t.topic);
+                  const arr = groupedMap.get(grp) || [];
+                  arr.push(t);
+                  groupedMap.set(grp, arr);
+                });
+
+                const groupedList = Array.from(groupedMap.entries()).map(([groupName, items]) => {
+                  const avgMastery = Math.round(
+                    items.reduce((acc, it) => acc + it.studentMastery, 0) / items.length
+                  );
+                  const weakCount = items.filter((it) => it.studentMastery < 70).length;
+                  return { groupName, items, avgMastery, weakCount };
+                });
+
                 return (
-                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-                    {subTopics.map((t) => (
-                      <button
-                        key={t.topic}
-                        type="button"
-                        onClick={() => {
-                          setStudyMode('SINGLE');
-                          callTutor(`Cho mình luyện chuyên đề ${t.topic}`, {
-                            prompt: `luyện ${t.topic}`,
-                            action: 'NEXT_EXAM',
-                          });
-                        }}
-                        className="rounded-lg border border-slate-200 bg-white p-3 text-left transition-colors hover:border-[#2563EB] hover:bg-blue-50/30"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-bold text-slate-900">{t.topic}</span>
-                          <span className="font-mono text-xs font-bold text-slate-900">{t.studentMastery}%</span>
+                  <div className="space-y-3">
+                    {groupedList.map(({ groupName, items, avgMastery, weakCount }) => {
+                      const groupKey = `${expandedSubject}::${groupName}`;
+                      const isCollapsed = Boolean(collapsedGroups[groupKey]);
+                      return (
+                        <div
+                          key={groupKey}
+                          className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCollapsedGroups((prev) => ({
+                                ...prev,
+                                [groupKey]: !prev[groupKey],
+                              }))
+                            }
+                            className="flex w-full flex-wrap items-center justify-between gap-2 bg-slate-50/80 px-4 py-3 text-left transition-colors hover:bg-slate-100/70"
+                          >
+                            <div className="flex items-center gap-2">
+                              <ChevronDown
+                                className={`h-4 w-4 text-slate-500 transition-transform ${
+                                  isCollapsed ? '-rotate-90' : ''
+                                }`}
+                              />
+                              <span className="text-xs font-bold text-slate-900">{groupName}</span>
+                              <span className="rounded-full bg-slate-200/70 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                                {items.length} chuyên đề
+                              </span>
+                              {weakCount > 0 && (
+                                <span className="rounded-full bg-rose-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-700">
+                                  {weakCount} cần luyện
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 sm:block">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    avgMastery < 70
+                                      ? 'bg-rose-500'
+                                      : avgMastery < 85
+                                      ? 'bg-amber-500'
+                                      : 'bg-emerald-500'
+                                  }`}
+                                  style={{ width: `${avgMastery}%` }}
+                                />
+                              </div>
+                              <span className="font-mono text-xs font-bold text-slate-800">
+                                TB {avgMastery}%
+                              </span>
+                            </div>
+                          </button>
+
+                          {!isCollapsed && (
+                            <div className="grid grid-cols-1 gap-2.5 border-t border-slate-100 p-3.5 md:grid-cols-3">
+                              {items.map((t) => (
+                                <button
+                                  key={`${t.examId}-${t.topic}`}
+                                  type="button"
+                                  onClick={() => {
+                                    setExpandedSubject(null);
+                                    enterSubjectWorkspace(t.subject, 'SINGLE');
+                                    callTutor(`Cho mình luyện chuyên đề ${t.topic}`, {
+                                      prompt: `luyện ${t.topic}`,
+                                      action: 'NEXT_EXAM',
+                                    });
+                                  }}
+                                  className="rounded-lg border border-slate-200/90 bg-slate-50/40 p-3 text-left transition-colors hover:border-[#2563EB] hover:bg-blue-50/30"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="truncate text-xs font-bold text-slate-900">{t.topic}</span>
+                                    <span className="font-mono text-xs font-bold text-slate-900">
+                                      {t.studentMastery}%
+                                    </span>
+                                  </div>
+                                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                                    <div
+                                      className={`h-full rounded-full ${
+                                        t.studentMastery < 70
+                                          ? 'bg-rose-500'
+                                          : t.studentMastery < 85
+                                          ? 'bg-amber-500'
+                                          : 'bg-emerald-500'
+                                      }`}
+                                      style={{ width: `${t.studentMastery}%` }}
+                                    />
+                                  </div>
+                                  <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
+                                    <span>
+                                      {t.studentMastery < 70
+                                        ? 'Yếu — Cần luyện'
+                                        : t.studentMastery < 85
+                                        ? 'Khá ổn'
+                                        : 'Vững kiến thức'}
+                                    </span>
+                                    <span className="font-mono">
+                                      GV: {t.teacherCorrectCount ?? 0}Đ/{t.teacherWrongCount ?? 0}S · AI:{' '}
+                                      {t.aiCorrectCount ?? 0}Đ/{t.aiWrongCount ?? 0}S
+                                    </span>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                          <div
-                            className={`h-full rounded-full ${
-                              t.studentMastery < 70
-                                ? 'bg-rose-500'
-                                : t.studentMastery < 85
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-500'
-                            }`}
-                            style={{ width: `${t.studentMastery}%` }}
-                          />
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
-                          <span>{t.studentMastery < 70 ? 'Yếu — Cần luyện' : t.studentMastery < 85 ? 'Khá ổn' : 'Vững kiến thức'}</span>
-                          <span className="font-mono">
-                            GV: {t.teacherCorrectCount ?? 0}Đ/{t.teacherWrongCount ?? 0}S · AI: {t.aiCorrectCount ?? 0}Đ/{t.aiWrongCount ?? 0}S
-                          </span>
-                        </div>
-                      </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 );
               })()}
-            </div>
-          )}
+          </div>
         </div>
       )}
+
+      {/* =====================================================================
+          TRANG 2: KHÔNG GIAN LUYỆN TẬP & GIA SƯ AI (CHỈ HIỆN SAU KHI CHỌN MÔN)
+          ===================================================================== */}
+      {activeStudySubject && (
+        <>
+      {/* Thanh điều hướng quay lại Chọn Môn + Chuyển nhanh Môn học */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-gradient-to-r from-blue-50/80 to-white px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={returnToOverviewPage}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#2563EB] hover:text-[#2563EB]"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Quay lại chọn Môn học
+          </button>
+          <div className="h-5 w-px bg-slate-200" />
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-slate-900">Không gian học môn {activeStudySubject}</span>
+              <StatusPill tone="primary">
+                {examSets.filter((s) => s.subject === activeStudySubject).length} bộ đề ·{' '}
+                {allBankQuestions.filter((q) => q.subject === activeStudySubject).length} câu
+              </StatusPill>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openSubjectAnalysisPage(activeStudySubject)}
+            className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-50"
+          >
+            Phân tích chi tiết môn này
+          </button>
+          <span className="text-[11px] font-semibold text-slate-500">Đổi nhanh môn:</span>
+          <select
+            value={activeStudySubject}
+            onChange={(e) => enterSubjectWorkspace(e.target.value, studyMode)}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#2563EB] focus:outline-none"
+          >
+            {tutorSubjectOptions.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {/* 2. Thanh chọn 2 chế độ học: Luyện từng bài lẻ HOẶC Làm theo Bộ Đề */}
       <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -1254,7 +1932,10 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setInExamSetSession(false)}
+                      onClick={() => {
+                        setInExamSetSession(false);
+                        pushTutorUrl({ view: 'study', subject: activeStudySubject || subject, setId: null });
+                      }}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
@@ -1421,6 +2102,98 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
                 </div>
               </div>
             )}
+
+            {/* Đáp án & Ảnh bài làm đã lưu của câu hiện tại — hiển thị ngay trên hàng nút thao tác, chỉ xóa khi bấm Làm lại */}
+            {savedAnswersMap[activeExam.id] && (() => {
+              const saved = savedAnswersMap[activeExam.id];
+              const outcomeTone =
+                saved.outcome === 'correct'
+                  ? 'border-emerald-200 bg-emerald-50/60'
+                  : saved.outcome === 'wrong'
+                  ? 'border-rose-200 bg-rose-50/60'
+                  : saved.outcome === 'viewed_solution'
+                  ? 'border-amber-200 bg-amber-50/60'
+                  : 'border-blue-200 bg-blue-50/50';
+              const badgeLabel =
+                saved.outcome === 'correct'
+                  ? 'Đạt / Đúng'
+                  : saved.outcome === 'wrong'
+                  ? 'Cần sửa lại'
+                  : saved.outcome === 'viewed_solution'
+                  ? 'Đã xem giải (0 lưu)'
+                  : 'Đã lưu bài nộp';
+              return (
+                <div className={`mt-3 rounded-xl border p-3 ${outcomeTone}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-900">
+                      <ClipboardCheck className="h-3.5 w-3.5 text-[#2563EB]" />
+                      <span>Đáp án đã hoàn thành của bạn</span>
+                      <StatusPill
+                        tone={
+                          saved.outcome === 'correct'
+                            ? 'success'
+                            : saved.outcome === 'wrong'
+                            ? 'danger'
+                            : saved.outcome === 'viewed_solution'
+                            ? 'warning'
+                            : 'primary'
+                        }
+                      >
+                        {badgeLabel}
+                      </StatusPill>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] text-slate-500">{saved.submittedAt}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSingleQuestion(activeExam.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
+                        title="Xóa đáp án và ảnh đã lưu của câu này để làm lại"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Làm lại câu này
+                      </button>
+                    </div>
+                  </div>
+
+                  {saved.selectedOptionText && (
+                    <p className="mt-2 rounded-lg border border-white/80 bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800">
+                      Đáp án đã chọn: <span className="text-[#2563EB]">{saved.selectedOptionText}</span>
+                    </p>
+                  )}
+
+                  {saved.writtenAnswer && (
+                    <div className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/80 bg-white/90 p-2.5 text-xs leading-relaxed text-slate-800">
+                      {saved.writtenAnswer}
+                    </div>
+                  )}
+
+                  {saved.imageDataUrl && (
+                    <div className="mt-2 rounded-lg border border-white/80 bg-white/90 p-2">
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <Camera className="h-3 w-3 text-[#2563EB]" />
+                          Ảnh bài giải đã lưu: {saved.imageFileName || 'bai-giai.jpg'}
+                        </span>
+                        <a
+                          href={saved.imageDataUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-[#2563EB] hover:underline"
+                        >
+                          Xem ảnh gốc
+                        </a>
+                      </div>
+                      <img
+                        src={saved.imageDataUrl}
+                        alt={saved.imageFileName || 'Ảnh bài giải học sinh'}
+                        className="max-h-48 w-full rounded-md border border-slate-200 object-contain bg-slate-50"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Các nút thao tác dưới đề bài */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
@@ -1670,6 +2443,8 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ session }) => {
             ))}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
