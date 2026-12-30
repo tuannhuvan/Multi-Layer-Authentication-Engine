@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Layers, Shield } from 'lucide-react';
 import {
   PRESET_ACCOUNTS,
   ScreenCode,
@@ -10,173 +10,158 @@ import {
 interface WorkspaceSwitcherProps {
   session: UserSession;
   academicContext: string;
-  activeScreen: ScreenCode;
+  activeScreen?: ScreenCode;
+  variant?: 'topbar' | 'drawer';
   onChangeAcademicContext: (ctx: string) => void;
   onSwitchWorkspace: (target: WorkspaceScope) => void;
-  onSelectPresetAccount: (username: string) => void;
+  onSelectPresetAccount?: (username: string) => void;
   onOpenStepUpModal: (targetAcr: 'S2' | 'S3', contextLabel: string) => void;
-  onOpenAuthZoneScreen: (code: ScreenCode) => void;
+  onOpenAuthZoneScreen?: (code: ScreenCode) => void;
 }
 
 /**
- * Edu-Clean Light Top Header & Workspace Switcher (UC-04)
- * Clean white/ice-blue surface, restrained 1px hairline borders, zero dark/gaudy clutter.
+ * UC-04 Modular Academic Context, Dual-Role Workspace Switcher & ACR Step-Up Trigger.
+ * Rendered directly inside AppShellLayout Topbar (Desktop) and Mobile Navigation Drawer (390px).
  */
-export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
-  session,
-  academicContext,
-  activeScreen,
-  onChangeAcademicContext,
-  onSwitchWorkspace,
-  onSelectPresetAccount,
-  onOpenStepUpModal,
-  onOpenAuthZoneScreen,
-}) => {
-  const isDualRoleUser = session.roles.length >= 2;
+export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = React.memo(
+  ({
+    session,
+    academicContext,
+    variant = 'topbar',
+    onChangeAcademicContext,
+    onSwitchWorkspace,
+    onSelectPresetAccount,
+    onOpenStepUpModal,
+  }) => {
+    const isDualRoleUser =
+      session.roles.includes('ROLE_BOARD') && session.roles.includes('ROLE_TEACHER');
+    const isDrawer = variant === 'drawer';
 
-  return (
-    <header className="sticky top-0 z-30 border-b border-[#DCE7F5] bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1640px] flex-col gap-2.5 px-4 py-2.5 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
-        {/* Left Group: Brand + Academic Context Selector */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2.5 pr-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] font-mono text-xs font-bold text-white shadow-sm">
-              AS
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold tracking-tight text-slate-900">
-                  AuthShield-LMS
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-md border border-[#DCE7F5] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#1D4ED8]">
-                  <ShieldCheck className="h-3 w-3" />
-                  TCVN 11930 L3
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
-                <span>{activeScreen}</span>
-                <span>/</span>
-                <span className="font-semibold text-slate-700">{session.active_scope}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden h-5 w-px bg-slate-200 sm:block" />
-
-          {/* Global Academic Context Selector */}
-          <div className="flex items-center gap-2 rounded-lg border border-[#DCE7F5] bg-[#F8FBFF] px-2.5 py-1.5 text-xs">
-            <span className="font-medium text-slate-500">Kỳ học</span>
-            <select
-              aria-label="Bộ chọn Năm học & Học kỳ Toàn cục"
-              value={academicContext}
-              onChange={(e) => onChangeAcademicContext(e.target.value)}
-              className="bg-transparent font-semibold text-slate-800 focus:outline-none"
+    return (
+      <div
+        className={
+          isDrawer
+            ? 'flex flex-col gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3'
+            : 'flex flex-wrap items-center gap-2'
+        }
+      >
+        {/* Academic Year & Semester Context Selector */}
+        <div className={isDrawer ? 'w-full' : 'hidden md:block'}>
+          {isDrawer && (
+            <label
+              htmlFor="drawer-academic-context"
+              className="mb-1 block text-xs font-semibold text-[#64748B]"
             >
-              <option value="2026-2027-HK1">2026–2027 · Học kỳ I (Mở sổ)</option>
-              <option value="2026-2027-HK2">2026–2027 · Học kỳ II (Sắp tới)</option>
-              <option value="2025-2026-ALL">2025–2026 · Cả năm (Đã khóa)</option>
-            </select>
-          </div>
+              Năm học & Học kỳ làm việc
+            </label>
+          )}
+          <select
+            id={isDrawer ? 'drawer-academic-context' : 'topbar-academic-context'}
+            aria-label="Chọn Năm học và Học kỳ"
+            value={academicContext}
+            onChange={(e) => onChangeAcademicContext(e.target.value)}
+            className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#1E293B] transition focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-blue-100"
+          >
+            <option value="2026-2027-HK1">2026–2027 · Học kỳ I (Mở sổ)</option>
+            <option value="2026-2027-HK2">2026–2027 · Học kỳ II (Sắp tới)</option>
+            <option value="2025-2026-ALL">2025–2026 · Cả năm (Đã khóa)</option>
+          </select>
         </div>
 
-        {/* Right Group: Workspace Switcher, ACR Badge & Persona Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          {isDualRoleUser ? (
-            <div className="flex items-center rounded-lg border border-[#DCE7F5] bg-[#F4F8FD] p-0.5 text-xs">
-              <span className="px-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Kiêm nhiệm
-              </span>
-              <button
-                type="button"
-                onClick={() => onSwitchWorkspace('BOARD')}
-                className={`rounded-md px-2.5 py-1 font-semibold transition ${
-                  session.active_scope === 'BOARD'
-                    ? 'bg-[#2563EB] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Góc Quản lý (BOARD)
-              </button>
-              <button
-                type="button"
-                onClick={() => onSwitchWorkspace('TEACHER')}
-                className={`rounded-md px-2.5 py-1 font-semibold transition ${
-                  session.active_scope === 'TEACHER'
-                    ? 'bg-[#0D9488] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Góc Giảng dạy (TEACHER)
-              </button>
-            </div>
-          ) : (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600">
-              Role: <span className="font-semibold text-slate-900">{session.roles[0]}</span>
-            </div>
-          )}
-
-          {/* ACR Security Badge */}
+        {/* Dual-Role Workspace Switcher (BOARD <-> TEACHER) */}
+        {isDualRoleUser && (
           <div
-            className={`flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-medium ${
-              session.current_acr === 'S3'
-                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                : session.current_acr === 'S2'
-                  ? 'border-sky-200 bg-sky-50 text-sky-800'
-                  : 'border-slate-200 bg-slate-50 text-slate-700'
+            role="group"
+            aria-label="Chuyển đổi góc làm việc kiêm nhiệm"
+            className={`flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-1 text-xs ${
+              isDrawer ? 'w-full justify-between' : ''
             }`}
           >
-            <span className="font-mono text-[11px] font-semibold">
-              {session.current_acr === 'S3'
-                ? 'ACR:S3 · HSM Active'
-                : session.current_acr === 'S2'
-                  ? 'ACR:S2 · MFA'
-                  : 'ACR:S1 · Basic'}
+            <span className="hidden xl:inline-flex items-center gap-1 px-2 font-medium text-[#64748B]">
+              <Layers className="h-3.5 w-3.5" />
+              <span>Góc:</span>
             </span>
-            {session.current_acr === 'S1' && (
-              <button
-                type="button"
-                onClick={() => onOpenStepUpModal('S2', 'STEP_UP_MFA_S2')}
-                className="rounded border border-sky-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 hover:bg-sky-100"
-              >
-                +S2
-              </button>
-            )}
-            {session.current_acr !== 'S3' && (
-              <button
-                type="button"
-                onClick={() => onOpenStepUpModal('S3', 'STEP_UP_HSM_S3')}
-                className="rounded border border-[#BFDBFE] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF]"
-              >
-                Step-Up S3
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => onSwitchWorkspace('BOARD')}
+              className={`h-8 flex-1 rounded-md px-3 font-semibold transition ${
+                session.active_scope === 'BOARD'
+                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  : 'text-[#64748B] hover:text-[#0F172A]'
+              }`}
+            >
+              Quản lý (BGH)
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchWorkspace('TEACHER')}
+              className={`h-8 flex-1 rounded-md px-3 font-semibold transition ${
+                session.active_scope === 'TEACHER'
+                  ? 'bg-[#0D9488] text-white shadow-xs'
+                  : 'text-[#64748B] hover:text-[#0F172A]'
+              }`}
+            >
+              Giảng dạy (GV)
+            </button>
           </div>
+        )}
 
-          <div className="flex items-center gap-1.5 rounded-lg border border-[#DCE7F5] bg-[#F8FBFF] px-2.5 py-1.5">
-            <span className="text-[11px] text-slate-500">Phiên:</span>
+        {/* Quick Persona Switcher in Demo/Sandbox Mode */}
+        {onSelectPresetAccount && (
+          <div className={isDrawer ? 'w-full' : 'hidden 2xl:block'}>
+            {isDrawer && (
+              <label
+                htmlFor="drawer-persona-select"
+                className="mb-1 block text-xs font-semibold text-[#64748B]"
+              >
+                Chuyển nhanh tài khoản kiểm thử
+              </label>
+            )}
             <select
-              aria-label="Chọn tài khoản mô phỏng"
+              id={isDrawer ? 'drawer-persona-select' : 'topbar-persona-select'}
+              aria-label="Chuyển nhanh tài khoản kiểm thử"
               value={session.username}
               onChange={(e) => onSelectPresetAccount(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#1E293B] focus:border-[#2563EB] focus:outline-none"
             >
               {Object.values(PRESET_ACCOUNTS).map((acc) => (
                 <option key={acc.username} value={acc.username}>
-                  {acc.full_name}
+                  {acc.username} ({acc.active_scope})
                 </option>
               ))}
             </select>
           </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => onOpenAuthZoneScreen('SCR-AUTH-01')}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            Cổng SSO
-          </button>
-        </div>
+        {/* ACR Step-Up S2 / S3 Security Trigger */}
+        <button
+          type="button"
+          onClick={() =>
+            onOpenStepUpModal(
+              session.current_acr === 'S1' ? 'S2' : 'S3',
+              session.current_acr === 'S1' ? 'STEP_UP_MFA_S2' : 'STEP_UP_HSM_S3'
+            )
+          }
+          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+            isDrawer ? 'w-full' : ''
+          } ${
+            session.current_acr === 'S3'
+              ? 'border-emerald-200 bg-[#F0FDF4] text-emerald-700 hover:bg-emerald-100/70'
+              : session.current_acr === 'S2'
+                ? 'border-blue-200 bg-blue-50 text-[#1D4ED8] hover:bg-blue-100/80'
+                : 'border-amber-200 bg-[#FFFBEB] text-amber-700 hover:bg-amber-100/70'
+          }`}
+          title="Nâng cấp mức xác thực phiên (Step-Up S2/S3)"
+        >
+          <Shield className="h-3.5 w-3.5 shrink-0" />
+          <span className="font-mono tabular-nums">
+            ACR:{session.current_acr}
+            {session.current_acr !== 'S3' ? ' · Nâng cấp' : ' · HSM'}
+          </span>
+        </button>
       </div>
-    </header>
-  );
-};
+    );
+  }
+);
+
+WorkspaceSwitcher.displayName = 'WorkspaceSwitcher';

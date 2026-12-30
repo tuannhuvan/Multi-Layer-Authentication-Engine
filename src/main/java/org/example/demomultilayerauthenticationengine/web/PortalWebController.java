@@ -1,15 +1,25 @@
 package org.example.demomultilayerauthenticationengine.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.example.demomultilayerauthenticationengine.exception.AuthShieldException;
 import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine;
-import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine.*;
+import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine.ScreenMeta;
+import org.example.demomultilayerauthenticationengine.mocker.AuthShieldMockerEngine.UserAccount;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.*;
+import java.util.List;
 
+/**
+ * SEC-02 / SEC-03 / SEC-05 / SEC-06 / CLEAN-02:
+ * Thin SSR Web Controller with real credential/PIN verification, Session Fixation protection (changeSessionId),
+ * CSRF-protected @PostMapping("/logout"), and scoped student data loading.
+ */
 @Controller
 public class PortalWebController {
 
@@ -32,56 +42,63 @@ public class PortalWebController {
     public String loginPage(@RequestParam(defaultValue = "STAFF_STUDENT") String portal, Model model) {
         model.addAttribute("portal", portal);
         model.addAttribute("staffAccounts", engine.getAllAccounts().values().stream()
-            .filter(a -> "STAFF_STUDENT".equals(a.loginPortal())).toList());
+                .filter(a -> !a.isParentPortal()).toList());
         return "login";
     }
 
     @PostMapping("/login")
     public String doLogin(
-        @RequestParam(defaultValue = "STAFF_STUDENT") String portal,
-        @RequestParam(required = false) String username,
-        @RequestParam(required = false) String phone,
-        HttpSession session,
-        RedirectAttributes ra
+            @RequestParam(defaultValue = "STAFF_STUDENT") String portal,
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) String password,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) String otp,
+            HttpServletRequest request,
+            RedirectAttributes ra
     ) {
-        String targetUser = "PARENTS".equals(portal)
-            ? "ph_nguyen_van_hai"
-            : (username == null || username.isBlank() ? "gv_kiem_pho_ht_01" : username.trim());
+        try {
+            UserAccount acc = "PARENTS".equalsIgnoreCase(portal)
+                    ? engine.authenticateParentOtp(phone, otp)
+                    : engine.authenticateStaffOrStudent(username, password);
 
-        UserAccount acc = engine.getAccount(targetUser);
-        if (acc == null) {
-            ra.addFlashAttribute("errorMsg", "Tài khoản '" + targetUser + "' không tồn tại trong hệ thống.");
+            // SEC-02: Rotate session ID immediately after authentication to prevent Session Fixation
+            HttpSession session = request.getSession(true);
+            request.changeSessionId();
+            session.setAttribute(SESSION_USER, acc);
+            session.setAttribute(SESSION_SCOPE, acc.defaultScope());
+            session.setAttribute(SESSION_ACR, acc.defaultAcr());
+
+            ra.addFlashAttribute("successMsg", "Đăng nhập thành công: " + acc.fullName() + " (" + acc.defaultScope() + ")");
+            return "redirect:/portal";
+        } catch (AuthShieldException ex) {
+            ra.addFlashAttribute("errorMsg", ex.getMessage());
             return "redirect:/login?portal=" + portal;
         }
-
-        session.setAttribute(SESSION_USER, acc);
-        session.setAttribute(SESSION_SCOPE, acc.defaultScope());
-        session.setAttribute(SESSION_ACR, acc.defaultAcr());
-
-        engine.appendWormLog(acc.userId(), acc.defaultScope(), acc.defaultAcr(), "PH1_AUTH", "UC-01", "LOGIN_SSO_JAVA", "users", acc.username());
-        ra.addFlashAttribute("successMsg", "Đăng nhập thành công: " + acc.fullName() + " (" + acc.defaultScope() + ")");
-        return "redirect:/portal";
     }
 
-    @GetMapping("/logout")
+    @PostMapping("/logout")
     public String logout(HttpSession session) {
-        session.invalidate();
+        if (session != null) {
+            session.invalidate();
+        }
         return "redirect:/login";
     }
 
     @GetMapping("/portal")
     public String portal(
-        @RequestParam(required = false) String screen,
-        @RequestParam(required = false, defaultValue = "auto") String mode,
-        HttpSession session,
-        Model model
+            @RequestParam(required = false) String screen,
+            @RequestParam(required = false, defaultValue = "auto") String mode,
+            HttpSession session,
+            Model model
     ) {
         UserAccount acc = (UserAccount) session.getAttribute(SESSION_USER);
-        if (acc == null) return "redirect:/login";
+        if (acc == null) {
+            return "redirect:/login";
+        }
 
         String activeScope = (String) session.getAttribute(SESSION_SCOPE);
         String currentAcr = (String) session.getAttribute(SESSION_ACR);
-        boolean isParent = "PARENTS".equals(acc.loginPortal());
+        boolean isParent = acc.isParentPortal();
         boolean canSeeDashboard = "BOARD".equals(activeScope) || "ADMIN".equals(activeScope);
 
         List<ScreenMeta> workspaceScreens = engine.getAllowedWorkspaceScreens(acc, activeScope);
@@ -98,10 +115,9 @@ public class PortalWebController {
             }
         }
 
-        // Strict RBAC screen check
         String finalCode = activeScreenCode;
         boolean allowed = workspaceScreens.stream().anyMatch(s -> s.code().equals(finalCode))
-            || selfScreens.stream().anyMatch(s -> s.code().equals(finalCode));
+                || selfScreens.stream().anyMatch(s -> s.code().equals(finalCode));
         if (!allowed) {
             activeScreenCode = workspaceScreens.get(0).code();
             model.addAttribute("errorMsg", "403 RBAC Guard: Tài khoản không có quyền truy cập màn hình " + finalCode);
@@ -109,16 +125,26 @@ public class PortalWebController {
 
         String resolvedCode = activeScreenCode;
         ScreenMeta currentScreen = engine.getSitemap28().stream()
-            .filter(s -> s.code().equals(resolvedCode))
-            .findFirst().orElse(workspaceScreens.get(0));
+                .filter(s -> s.code().equals(resolvedCode))
+                .findFirst().orElse(workspaceScreens.get(0));
 
         populateCommonModel(model, acc, activeScope, currentAcr, isParent, canSeeDashboard, workspaceScreens, selfScreens);
         model.addAttribute("showDashboard", showDashboard);
         model.addAttribute("activeScreen", currentScreen);
-        model.addAttribute("grades", engine.getStudentGrades());
-        model.addAttribute("appeals", engine.getAppeals());
-        model.addAttribute("wormLogs", engine.getWormLogs());
-        model.addAttribute("wormChainValid", engine.verifyWormChain());
+
+        // SEC-06: Scope model attributes strictly according to activeScope (never push full class grades or WORM logs to Students/Parents)
+        if ("STUDENT".equals(activeScope)) {
+            String ownCode = acc.linkedStudentCode() != null ? acc.linkedStudentCode() : acc.code();
+            model.addAttribute("grades", engine.getStudentGradesForStudent(ownCode));
+            model.addAttribute("appeals", List.of());
+            model.addAttribute("wormLogs", List.of());
+        } else {
+            model.addAttribute("grades", engine.getStudentGrades());
+            model.addAttribute("appeals", engine.getAppeals());
+            model.addAttribute("wormLogs", "ADMIN".equals(activeScope) ? engine.getWormLogs() : List.of());
+        }
+        // PERF-02: Read O(1) cached integrity flag on SSR page load
+        model.addAttribute("wormChainValid", engine.isCachedWormChainValid());
         model.addAttribute("sheetLockedS3", engine.isSheetLockedS3());
         model.addAttribute("tuitionPaid", engine.isTuitionPaid());
         return "portal";
@@ -127,15 +153,17 @@ public class PortalWebController {
     @GetMapping("/portal/profile")
     public String profile(HttpSession session, Model model) {
         UserAccount acc = (UserAccount) session.getAttribute(SESSION_USER);
-        if (acc == null) return "redirect:/login";
+        if (acc == null) {
+            return "redirect:/login";
+        }
 
         String activeScope = (String) session.getAttribute(SESSION_SCOPE);
         String currentAcr = (String) session.getAttribute(SESSION_ACR);
-        boolean isParent = "PARENTS".equals(acc.loginPortal());
+        boolean isParent = acc.isParentPortal();
         boolean canSeeDashboard = "BOARD".equals(activeScope) || "ADMIN".equals(activeScope);
 
         populateCommonModel(model, acc, activeScope, currentAcr, isParent, canSeeDashboard,
-            engine.getAllowedWorkspaceScreens(acc, activeScope), engine.getSelfServiceScreens());
+                engine.getAllowedWorkspaceScreens(acc, activeScope), engine.getSelfServiceScreens());
         model.addAttribute("displayName", acc.fullName().split("\\(")[0].trim());
         return "profile";
     }
@@ -143,64 +171,74 @@ public class PortalWebController {
     @PostMapping("/portal/switch-workspace")
     public String switchWorkspace(@RequestParam String targetScope, HttpSession session, RedirectAttributes ra) {
         UserAccount acc = (UserAccount) session.getAttribute(SESSION_USER);
-        if (acc == null) return "redirect:/login";
-        if (!acc.roles().contains("ROLE_" + targetScope)) {
-            ra.addFlashAttribute("errorMsg", "403 PEP Guard: Không có quyền chuyển sang " + targetScope);
-            return "redirect:/portal";
+        if (acc == null) {
+            return "redirect:/login";
         }
-        session.setAttribute(SESSION_SCOPE, targetScope);
-        engine.appendWormLog(acc.userId(), targetScope, (String) session.getAttribute(SESSION_ACR), "PH1_AUTH", "UC-04", "WORKSPACE_SWITCH", "workspace_switch_logs", acc.username());
-        ra.addFlashAttribute("successMsg", "UC-04: Đã chuyển góc làm việc sang " + targetScope + ". Menu đã tự động lọc lại.");
+        try {
+            engine.validateWorkspaceSwitch(acc.username(), targetScope);
+            String resolved = targetScope.trim().toUpperCase();
+            session.setAttribute(SESSION_SCOPE, resolved);
+            ra.addFlashAttribute("successMsg", "UC-04: Đã chuyển góc làm việc sang " + resolved + ". Menu đã tự động lọc lại.");
+        } catch (AuthShieldException ex) {
+            ra.addFlashAttribute("errorMsg", ex.getMessage());
+        }
         return "redirect:/portal";
     }
 
     @PostMapping("/portal/step-up-s3")
-    public String stepUpS3(@RequestParam(defaultValue = "888888") String pin, HttpSession session, RedirectAttributes ra) {
+    public String stepUpS3(
+            @RequestParam(required = false) String pin,
+            HttpServletRequest request,
+            HttpSession session,
+            RedirectAttributes ra
+    ) {
         UserAccount acc = (UserAccount) session.getAttribute(SESSION_USER);
-        if (acc == null) return "redirect:/login";
-        session.setAttribute(SESSION_ACR, "S3");
-        engine.appendWormLog(acc.userId(), (String) session.getAttribute(SESSION_SCOPE), "S3", "PH1_AUTH", "UC-02", "STEP_UP_S3_VERIFIED", "step_up_challenges", acc.username());
-        ra.addFlashAttribute("successMsg", "UC-02: Đã nâng cấp phiên lên ACR=S3 (Soft-HSM PIN đã xác thực).");
+        if (acc == null) {
+            return "redirect:/login";
+        }
+        try {
+            String activeScope = (String) session.getAttribute(SESSION_SCOPE);
+            engine.verifyStepUpAndSign(acc.username(), activeScope, "S3", "SOFT_HSM_S3", pin, "SSR_STEP_UP_S3");
+            request.changeSessionId();
+            session.setAttribute(SESSION_ACR, "S3");
+            ra.addFlashAttribute("successMsg", "UC-02: Đã xác thực mã PIN Soft-HSM và nâng cấp phiên lên ACR=S3.");
+        } catch (AuthShieldException ex) {
+            ra.addFlashAttribute("errorMsg", ex.getMessage());
+        }
         return "redirect:/portal";
     }
 
     @PostMapping("/portal/grades/lock-s3")
     public String lockGradesS3(HttpSession session, RedirectAttributes ra) {
         UserAccount acc = (UserAccount) session.getAttribute(SESSION_USER);
-        if (acc == null) return "redirect:/login";
-        if (!"S3".equals(session.getAttribute(SESSION_ACR))) {
-            ra.addFlashAttribute("errorMsg", "403 Step-Up Required: Vui lòng nâng cấp ACR=S3 trước khi ký khóa bảng điểm!");
-            return "redirect:/portal?screen=SCR-TCH-02";
+        if (acc == null) {
+            return "redirect:/login";
         }
-        engine.setSheetLockedS3(true);
-        engine.getStudentGrades().forEach(g -> g.status = "LOCKED_S3");
-        engine.appendWormLog(acc.userId(), "TEACHER", "S3", "PH4_EXAM", "UC-TCH-07", "LOCK_GRADE_SHEET_S3", "exam_grade_sheets", "GS-2026-HK1-12A1-MATH");
-        ra.addFlashAttribute("successMsg", "UC-TCH-07: Đã ký số S3 khóa cứng bảng điểm Lớp 12A1.");
+        try {
+            engine.lockGradeSheetS3(
+                    acc.userId(),
+                    (String) session.getAttribute(SESSION_SCOPE),
+                    (String) session.getAttribute(SESSION_ACR),
+                    "12A1"
+            );
+            ra.addFlashAttribute("successMsg", "UC-TCH-07: Đã ký số S3 khóa cứng bảng điểm Lớp 12A1.");
+        } catch (AuthShieldException ex) {
+            ra.addFlashAttribute("errorMsg", ex.getMessage());
+        }
         return "redirect:/portal?screen=SCR-TCH-02";
     }
 
     @PostMapping("/portal/appeals/approve")
     public String approveAppeal(@RequestParam String appealCode, HttpSession session, RedirectAttributes ra) {
         UserAccount acc = (UserAccount) session.getAttribute(SESSION_USER);
-        if (acc == null) return "redirect:/login";
-        if (!"S3".equals(session.getAttribute(SESSION_ACR))) {
-            ra.addFlashAttribute("errorMsg", "403 Step-Up S3 Required: Phê duyệt đơn phúc khảo yêu cầu chữ ký số S3.");
-            return "redirect:/portal?screen=SCR-BRD-04";
+        if (acc == null) {
+            return "redirect:/login";
         }
-        for (GradeAppeal a : engine.getAppeals()) {
-            if (a.appealCode.equals(appealCode)) {
-                if (a.makerId.equals(acc.userId())) {
-                    engine.appendWormLog(acc.userId(), "BOARD", "S3", "PH4_EXAM", "SOD_02_BLOCK", "ACCESS_DENIED_403", "grade_appeals", appealCode);
-                    ra.addFlashAttribute("errorMsg", "403 SoD-02 Violation: Người lập đơn (Maker) không được phép tự phê duyệt (Checker)!");
-                    return "redirect:/portal?screen=SCR-BRD-04";
-                }
-                a.status = "APPROVED";
-                a.checkerId = acc.userId();
-                a.checkerS3Sig = "SIG-CHECKER-S3-JAVA";
-                engine.setSheetLockedS3(false);
-                engine.appendWormLog(acc.userId(), "BOARD", "S3", "PH4_EXAM", "UC-BRD-06", "UNLOCK_MAKER_CHECKER_24H", "grade_appeals", appealCode);
-                ra.addFlashAttribute("successMsg", "UC-BRD-06: Đã phê duyệt đơn " + appealCode + " & mở khóa 24h (SoD-02 Verified).");
-            }
+        try {
+            engine.approveGradeAppealChecker(appealCode, acc.userId(), (String) session.getAttribute(SESSION_ACR));
+            ra.addFlashAttribute("successMsg", "UC-BRD-06: Đã phê duyệt đơn " + appealCode + " & mở khóa 24h cho học sinh tương ứng (SoD-02 Verified).");
+        } catch (AuthShieldException ex) {
+            ra.addFlashAttribute("errorMsg", ex.getMessage());
         }
         return "redirect:/portal?screen=SCR-BRD-04";
     }
@@ -208,16 +246,25 @@ public class PortalWebController {
     @PostMapping("/portal/tuition/pay")
     public String payTuition(HttpSession session, RedirectAttributes ra) {
         UserAccount acc = (UserAccount) session.getAttribute(SESSION_USER);
-        if (acc == null) return "redirect:/login";
+        if (acc == null) {
+            return "redirect:/login";
+        }
         engine.setTuitionPaid(true);
         engine.appendWormLog(acc.userId(), (String) session.getAttribute(SESSION_SCOPE), (String) session.getAttribute(SESSION_ACR), "PH5_LMS_FIN", "UC-STU-12", "TUITION_PAYMENT_VNPAY", "tuition_payments", "INV-2026-HK1-HS001");
         ra.addFlashAttribute("successMsg", "SCR-STU-06: Thanh toán học phí 1,500,000 VNĐ qua VNPAY thành công! Biên lai: EREC-VNPAY-2026-8812.");
         return "redirect:/portal?screen=SCR-STU-06";
     }
 
-    private void populateCommonModel(Model model, UserAccount acc, String activeScope, String currentAcr,
-                                     boolean isParent, boolean canSeeDashboard,
-                                     List<ScreenMeta> workspaceScreens, List<ScreenMeta> selfScreens) {
+    private void populateCommonModel(
+            Model model,
+            UserAccount acc,
+            String activeScope,
+            String currentAcr,
+            boolean isParent,
+            boolean canSeeDashboard,
+            List<ScreenMeta> workspaceScreens,
+            List<ScreenMeta> selfScreens
+    ) {
         String roleLabel = switch (activeScope) {
             case "ADMIN" -> "Quản trị & WORM";
             case "BOARD" -> "Ban Giám hiệu";

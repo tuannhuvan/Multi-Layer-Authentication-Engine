@@ -37,9 +37,18 @@ HELP.md
 .DS_Store
 Thumbs.db
 
-# Environment & Logs
+# Environment, Secrets & Certificates (SEC-01)
 .env
 .env.local
+.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+application-*secret*
 *.log
 logs/
 

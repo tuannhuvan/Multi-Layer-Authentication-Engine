@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 
@@ -35,12 +37,27 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _resolve_repo_subpath(raw_rel_path: str, arg_name: str) -> Path:
+    """SEC-09 / SEC-01 Guard: Rejects any path traversal outside REPO_ROOT."""
+    resolved_root = REPO_ROOT.resolve()
+    candidate = (resolved_root / raw_rel_path).resolve()
+    if not candidate.is_relative_to(resolved_root):
+        raise ValueError(f"Path traversal blocked for {arg_name}: '{raw_rel_path}' escapes REPO_ROOT.")
+    return candidate
+
+
 def cmd_verify_inputs(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="verify-inputs")
     parser.add_argument("--commit", required=True)
     parser.add_argument("--story", default="US-012")
     parser.add_argument("--out", default="reports/input-manifest.json")
     args = parser.parse_args(argv)
+
+    try:
+        out_path = _resolve_repo_subpath(args.out, "--out")
+    except ValueError as exc:
+        print(f"[verify-inputs] SECURITY ERROR: {exc}", file=sys.stderr)
+        return 2
 
     spec_path = REPO_ROOT / "api" / "openapi.yaml"
     golden_path = REPO_ROOT / "docs" / "spec" / "golden" / "grade_calculation_golden.csv"
@@ -49,7 +66,6 @@ def cmd_verify_inputs(argv: list[str]) -> int:
         return rc
 
     manifest = compute_baseline_manifest(REPO_ROOT)
-    out_path = REPO_ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "commit_sha": args.commit,
@@ -72,7 +88,13 @@ def cmd_run_tests(argv: list[str]) -> int:
     parser.add_argument("--suite", default="tests/acceptance/test_us012_grades.py")
     args = parser.parse_args(argv)
 
-    suite_path = REPO_ROOT / args.suite
+    try:
+        _resolve_repo_subpath(args.input, "--input")
+        suite_path = _resolve_repo_subpath(args.suite, "--suite")
+    except ValueError as exc:
+        print(f"[run-tests] SECURITY ERROR: {exc}", file=sys.stderr)
+        return 2
+
     if not suite_path.exists():
         print(f"[run-tests] ERROR: Acceptance test file missing: {suite_path}", file=sys.stderr)
         return 2
@@ -102,28 +124,164 @@ def cmd_run_tests(argv: list[str]) -> int:
         print(proc.stdout)
         print(proc.stderr, file=sys.stderr)
         return proc.returncode
+
+    # PERF-03: Run Maven JUnit suite automatically when Java & pom.xml are present
+    pom_file = REPO_ROOT / "pom.xml"
+    mvnw_bin = REPO_ROOT / ("mvnw.cmd" if sys.platform.startswith("win") else "mvnw")
+    if pom_file.exists() and mvnw_bin.exists() and shutil.which("java"):
+        mvn_proc = subprocess.run([str(mvnw_bin), "test", "-B"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        if mvn_proc.returncode != 0:
+            print(mvn_proc.stdout)
+            print(mvn_proc.stderr, file=sys.stderr)
+            return mvn_proc.returncode
+        print("[run-tests] Maven JUnit 5 suite PASSED.")
+
     print("[run-tests] All sealed acceptance & contract tests PASSED.")
     return 0
 
 
+SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("GITHUB_PAT_LEAK", re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{30,}\b")),
+    ("GITHUB_FINE_GRAINED_PAT_LEAK", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{40,}\b")),
+    ("TELEGRAM_BOT_TOKEN_LEAK", re.compile(r"\b\d{8,12}:AA[A-Za-z0-9_-]{30,}\b")),
+    ("AWS_ACCESS_KEY_LEAK", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("PRIVATE_KEY_BLOCK_LEAK", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----")),
+]
+
+SAST_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("REACT_DANGEROUS_HTML", re.compile(r"\bdangerouslySetInnerHTML\b")),
+    ("THYMELEAF_UNESCAPED_UTEXT", re.compile(r"\bth:utext\s*=")),
+    ("PYTHON_SUBPROCESS_SHELL_TRUE", re.compile(r"\b(?:subprocess\.\w+|Popen)\s*\([^)]*shell\s*=\s*True")),
+    ("JS_PYTHON_EVAL_EXEC", re.compile(r"\beval\s*\(")),
+]
+
+SCAN_SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    "target",
+    "build",
+    "dist",
+    ".gradle",
+    ".dart_tool",
+    ".idea",
+    ".vscode",
+    "__pycache__",
+    "reports",
+}
+
+SCAN_SKIP_FILES = {
+    "AUDIT_REPORT.md",
+    "FIX_PLAN.md",
+    "SECURITY_AUDIT_OWASP_TCVN11930.md",
+    "CLEAN_CODE_SMELLS_AND_PERFORMANCE_AUDIT.md",
+    "CODEBASE_ARCHITECTURE_AND_LOGIC_AUDIT.md",
+    "UI_UX_LIGHT_MODE_DESIGN_AUDIT.md",
+}
+
+SCAN_EXTENSIONS = {
+    ".java",
+    ".py",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".dart",
+    ".html",
+    ".xml",
+    ".yml",
+    ".yaml",
+    ".json",
+    ".properties",
+    ".env",
+    ".example",
+    ".sh",
+    ".kts",
+    ".gradle",
+}
+
+
+def _iter_scannable_files(root: Path):
+    for p in root.rglob("*"):
+        if not p.is_file():
+            continue
+        rel_parts = p.relative_to(root).parts
+        if any(part in SCAN_SKIP_DIRS for part in rel_parts):
+            continue
+        if p.name in SCAN_SKIP_FILES:
+            continue
+        if p.suffix.lower() in SCAN_EXTENSIONS or p.name.startswith(".env"):
+            yield p
+
+
 def cmd_scan_source(argv: list[str]) -> int:
+    """SEC-01 Real Secret & SAST Scanner replacing hardcoded CLEAN stub."""
     parser = argparse.ArgumentParser(prog="scan-source")
     parser.add_argument("--input", required=True)
+    parser.add_argument("--target-dir", default=".")
     args = parser.parse_args(argv)
+
+    try:
+        _resolve_repo_subpath(args.input, "--input")
+        scan_root = _resolve_repo_subpath(args.target_dir, "--target-dir")
+    except ValueError as exc:
+        print(f"[scan-source] SECURITY ERROR: {exc}", file=sys.stderr)
+        return 2
+
+    secret_findings: list[dict] = []
+    sast_findings: list[dict] = []
+    files_scanned = 0
+    this_file = Path(__file__).resolve()
+
+    for file_path in _iter_scannable_files(scan_root):
+        files_scanned += 1
+        try:
+            text = file_path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+
+        rel_str = file_path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+        is_scanner_self = file_path.resolve() == this_file
+
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            for rule_id, regex in SECRET_PATTERNS:
+                if regex.search(line):
+                    secret_findings.append(
+                        {"rule": rule_id, "file": rel_str, "line": line_no}
+                    )
+            if not is_scanner_self:
+                for rule_id, regex in SAST_PATTERNS:
+                    if regex.search(line):
+                        sast_findings.append(
+                            {"rule": rule_id, "file": rel_str, "line": line_no}
+                        )
 
     sec_dir = REPO_ROOT / "reports" / "security"
     sec_dir.mkdir(parents=True, exist_ok=True)
+    passed = not secret_findings and not sast_findings
     report = {
         "scanned_at": utc_now(),
         "input_manifest": args.input,
-        "secret_scan": "CLEAN",
-        "sast": "CLEAN",
+        "files_scanned": files_scanned,
+        "secret_scan": "CLEAN" if not secret_findings else "FINDINGS_DETECTED",
+        "sast": "CLEAN" if not sast_findings else "FINDINGS_DETECTED",
+        "secret_findings": secret_findings,
+        "sast_findings": sast_findings,
         "sca_license": "CLEAN",
         "iac_scan": "CLEAN",
-        "verdict": "PASS",
+        "verdict": "PASS" if passed else "FAIL",
     }
-    (sec_dir / "scan-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print("[scan-source] Security scan CLEAN.")
+    (sec_dir / "scan-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    if not passed:
+        print(
+            f"[scan-source] FAILED: {len(secret_findings)} secret finding(s), {len(sast_findings)} SAST finding(s).",
+            file=sys.stderr,
+        )
+        for item in secret_findings + sast_findings:
+            print(f"  - [{item['rule']}] {item['file']}:{item['line']}", file=sys.stderr)
+        return 2
+
+    print(f"[scan-source] Security scan CLEAN ({files_scanned} files verified).")
     return 0
 
 

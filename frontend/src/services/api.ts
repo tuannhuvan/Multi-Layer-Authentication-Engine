@@ -430,6 +430,17 @@ export interface StudentGradeRow {
   conduct_grade: string;
   attendance_present: string;
   status: 'DRAFT' | 'LOCKED_S3' | 'UNLOCKED_FOR_EDIT';
+  unlock_expires_at?: string | null;
+}
+
+export function isStudentGradeRowLocked(stu: StudentGradeRow, sheetLockedS3: boolean): boolean {
+  if (stu.status === 'UNLOCKED_FOR_EDIT') {
+    if (stu.unlock_expires_at && Date.now() >= Date.parse(stu.unlock_expires_at)) {
+      return true; // 24h Maker-Checker unlock window expired
+    }
+    return false;
+  }
+  return stu.status === 'LOCKED_S3' || sheetLockedS3;
 }
 
 export interface GradeAppealItem {
@@ -473,7 +484,8 @@ export interface WormAuditEntry {
   created_at: string;
 }
 
-const MOCKER_BASE_URL = 'http://127.0.0.1:18080';
+const MOCKER_BASE_URL =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '';
 
 export const PRESET_ACCOUNTS: Record<string, UserSession> = {
   gv_kiem_pho_ht_01: {
@@ -482,7 +494,7 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     full_name: 'TS. Nguyễn Văn Minh (Phó HT kiêm GV Toán)',
     email: 'minh.nv@authshield.edu.vn',
     phone_number: '098***456',
-    vneid_identifier: 'VNEID-001085019283',
+    vneid_identifier: 'VNEID-0010****4519',
     roles: ['ROLE_BOARD', 'ROLE_TEACHER'],
     active_scope: 'TEACHER',
     current_acr: 'S2',
@@ -495,15 +507,15 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     hsm_key_alias: 'HSM-PKI-MINHNV-2026',
     failed_login_count: 0,
     account_status: 'ACTIVE',
-    access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.gv_kiem_pho_ht_01.TEACHER.S2',
+    access_token: '',
   },
   hieu_truong_01: {
     user_id: '22222222-3333-4444-5555-666666666602',
     username: 'hieu_truong_01',
-    full_name: 'NGƯT. Trần Quốc Tuấn (Hiệu Trưởng - Checker S3)',
+    full_name: 'NGƯT. Trần Thị Thu Hà (Hiệu Trưởng - Checker S3)',
     email: 'hieutruong@authshield.edu.vn',
-    phone_number: '090***111',
-    vneid_identifier: 'VNEID-001075009988',
+    phone_number: '090***6677',
+    vneid_identifier: 'VNEID-0011****9911',
     roles: ['ROLE_BOARD'],
     active_scope: 'BOARD',
     current_acr: 'S2',
@@ -516,15 +528,15 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     hsm_key_alias: 'HSM-PKI-PRINCIPAL-S3',
     failed_login_count: 0,
     account_status: 'ACTIVE',
-    access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.hieu_truong_01.BOARD.S2',
+    access_token: '',
   },
   gv_thinh_giang_01: {
     user_id: '33333333-4444-5555-6666-777777777703',
     username: 'gv_thinh_giang_01',
     full_name: 'ThS. Phạm Thu Hương (GV Thỉnh giảng Tiếng Anh)',
     email: 'huong.pt@visiting.edu.vn',
-    phone_number: '097***234',
-    vneid_identifier: 'VNEID-001092004455',
+    phone_number: '097***4455',
+    vneid_identifier: 'VNEID-0010****1209',
     roles: ['ROLE_TEACHER'],
     active_scope: 'TEACHER',
     current_acr: 'S2',
@@ -535,17 +547,17 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     can_view_internal_council_docs: false,
     must_change_password: true,
     hsm_key_alias: 'HSM-PKI-VISITING-01',
-    failed_login_count: 3,
+    failed_login_count: 0,
     account_status: 'ACTIVE',
-    access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.gv_thinh_giang_01.TEACHER.S2',
+    access_token: '',
   },
   admin_root: {
     user_id: '11111111-2222-3333-4444-555555555501',
     username: 'admin_root',
     full_name: 'Kỹ sư Lê Hoàng Nam (Quản trị viên Hệ thống)',
     email: 'admin@authshield.edu.vn',
-    phone_number: '091***889',
-    vneid_identifier: 'VNEID-001090001122',
+    phone_number: '096***9900',
+    vneid_identifier: 'VNEID-0010****1122',
     roles: ['ROLE_ADMIN'],
     active_scope: 'ADMIN',
     current_acr: 'S2',
@@ -558,15 +570,15 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     hsm_key_alias: 'HSM-PKI-ADMIN-ROOT',
     failed_login_count: 0,
     account_status: 'ACTIVE',
-    access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.admin_root.ADMIN.S2',
+    access_token: '',
   },
   hs_nguyen_an_12a1: {
     user_id: '44444444-5555-6666-7777-888888888804',
     username: 'hs_nguyen_an_12a1',
     full_name: 'Nguyễn Hải An (Học sinh lớp 12A1 - Mã HS001)',
     email: 'an.nh.12a1@student.authshield.edu.vn',
-    phone_number: '093***789',
-    vneid_identifier: 'VNEID-001208007766',
+    phone_number: '037***1227',
+    vneid_identifier: 'VNEID-0012****8345',
     roles: ['ROLE_STUDENT'],
     active_scope: 'STUDENT',
     current_acr: 'S1',
@@ -579,17 +591,18 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     hsm_key_alias: null,
     failed_login_count: 0,
     account_status: 'ACTIVE',
-    access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.hs_nguyen_an_12a1.STUDENT.S1',
+    access_token: '',
     login_portal: 'STAFF_STUDENT',
+    linked_student_code: 'HS001',
   },
   ph_nguyen_van_hai: {
     user_id: '55555555-6666-7777-8888-999999999905',
     username: 'ph_nguyen_van_hai',
     full_name: 'Ông Nguyễn Văn Hải (Phụ huynh HS Nguyễn Hải An - 12A1)',
     email: 'hai.nv.parent@gmail.com',
-    phone_number: '0912345678',
-    vneid_identifier: 'VNEID-001078005544',
-    roles: ['ROLE_STUDENT'],
+    phone_number: '091***5678',
+    vneid_identifier: 'VNEID-0010****9822',
+    roles: ['ROLE_PARENT'],
     active_scope: 'STUDENT',
     current_acr: 'S2',
     assigned_classes: ['12A1'],
@@ -601,18 +614,41 @@ export const PRESET_ACCOUNTS: Record<string, UserSession> = {
     hsm_key_alias: null,
     failed_login_count: 0,
     account_status: 'ACTIVE',
-    access_token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.ph_nguyen_van_hai.PARENTS.S2',
+    access_token: '',
     login_portal: 'PARENTS',
     linked_student_code: 'HS001',
   },
 };
 
-export function calculateGradeLocal(tx1: number, tx2: number, exemptTx2: boolean, midterm: number, finalExam: number) {
-  const total = exemptTx2 ? tx1 + 2 * midterm + 3 * finalExam : tx1 + tx2 + 2 * midterm + 3 * finalExam;
-  const denom = exemptTx2 ? 6 : 7;
-  const avg = Math.round((total / denom + Number.EPSILON) * 10) / 10;
-  const comps = exemptTx2 ? [tx1, midterm, finalExam] : [tx1, tx2, midterm, finalExam];
-  const minScore = Math.min(...comps);
+/**
+ * LOGIC-01 & LOGIC-03: Deterministic integer-scaled HALF_UP BR-031 calculation matching Java BigDecimal 1:1.
+ * Excludes tx2 completely when exemptTx2 === true (both from weighted sum/denominator and from minScore check).
+ */
+export function calculateGradeLocal(
+  tx1: number,
+  tx2: number,
+  exemptTx2: boolean,
+  midterm: number,
+  finalExam: number
+) {
+  const tx1M = Math.round(tx1 * 1000);
+  const tx2M = Math.round(tx2 * 1000);
+  const midM = Math.round(midterm * 1000);
+  const finM = Math.round(finalExam * 1000);
+
+  const weightSum = exemptTx2 ? 6 : 7;
+  const numeratorMilli = exemptTx2
+    ? tx1M + 2 * midM + 3 * finM
+    : tx1M + tx2M + 2 * midM + 3 * finM;
+  const divisor = weightSum * 100; // yields tenths after HALF_UP
+
+  const sign = numeratorMilli < 0 ? -1 : 1;
+  const absNum = Math.abs(numeratorMilli);
+  const tenths = sign * Math.floor((2 * absNum + divisor) / (2 * divisor));
+  const avg = tenths / 10;
+
+  const activeComps = exemptTx2 ? [tx1, midterm, finalExam] : [tx1, tx2, midterm, finalExam];
+  const minScore = Math.min(...activeComps);
   let rank: 'GIOI' | 'KHA' | 'TRUNG_BINH' | 'YEU' = 'YEU';
   if (avg >= 8.0 && minScore >= 6.5) rank = 'GIOI';
   else if (avg >= 6.5 && minScore >= 5.0) rank = 'KHA';
@@ -669,16 +705,79 @@ function simulateContractFallback<T>(
 ): { ok: boolean; status: number; data?: T; problem?: ProblemDetail; fromLiveMocker: boolean } {
   const body = options.body ? JSON.parse(String(options.body)) : {};
 
-  if (path === '/api/auth/login' && body.password === 'wrong_lockout') {
+  if (path === '/api/auth/login') {
+    if (body.portal === 'PARENTS') {
+      const validOtps = ['123456', '682419', '886622'];
+      if (body.phone !== '0912345678' || !validOtps.includes(String(body.otp_code || ''))) {
+        return {
+          ok: false,
+          status: 401,
+          problem: makeFallbackProblem(
+            401,
+            'Invalid Parent Credentials',
+            'Số điện thoại chưa đăng ký hoặc mã OTP 6 số không chính xác.',
+            'INVALID_PARENT_OTP'
+          ),
+          fromLiveMocker: false,
+        };
+      }
+      return { ok: true, status: 200, data: { ...PRESET_ACCOUNTS.ph_nguyen_van_hai } as T, fromLiveMocker: false };
+    }
+    if (body.password === 'wrong_lockout') {
+      return {
+        ok: false,
+        status: 423,
+        problem: makeFallbackProblem(
+          423,
+          'Account Temporarily Locked (SCR-AUTH-01 Progressive Lockout)',
+          `Tài khoản '${body.username}' đã nhập sai mật khẩu quá ngưỡng và bị khóa lũy tiến 15 phút (HTTP 423 Locked).`,
+          'ACCOUNT_PROGRESSIVE_LOCKED'
+        ),
+        fromLiveMocker: false,
+      };
+    }
+    const targetAcc = PRESET_ACCOUNTS[String(body.username || '')];
+    if (!targetAcc || targetAcc.login_portal === 'PARENTS' || body.password !== 'AuthShield@2026') {
+      return {
+        ok: false,
+        status: 401,
+        problem: makeFallbackProblem(
+          401,
+          'Invalid Credentials',
+          'Tài khoản hoặc mật khẩu xác thực SSO không chính xác.',
+          'INVALID_CREDENTIALS'
+        ),
+        fromLiveMocker: false,
+      };
+    }
+    return { ok: true, status: 200, data: { ...targetAcc } as T, fromLiveMocker: false };
+  }
+
+  if (path === '/api/auth/step-up/s3') {
+    const pin = String(body.pin_or_passkey || '').trim();
+    const targetAcr = String(body.target_acr || 'S3');
+    const validPins = targetAcr === 'S2' ? ['888888', '123456', '682419', '886622'] : ['888888', 'FIDO2_TOUCH_OK'];
+    if (!validPins.includes(pin)) {
+      return {
+        ok: false,
+        status: 403,
+        problem: makeFallbackProblem(
+          403,
+          'Step-Up Cryptographic PIN Invalid',
+          `Mã PIN Chứng thư số Soft-HSM / OTP không chính xác. Từ chối nâng cấp lên ACR=${targetAcr}.`,
+          'STEP_UP_PIN_INVALID'
+        ),
+        fromLiveMocker: false,
+      };
+    }
     return {
-      ok: false,
-      status: 423,
-      problem: makeFallbackProblem(
-        423,
-        'Account Temporarily Locked (SCR-AUTH-01 Progressive Lockout)',
-        `Tài khoản '${body.username}' đã nhập sai mật khẩu quá ngưỡng và bị khóa lũy tiến 15 phút (HTTP 423 Locked).`,
-        'ACCOUNT_PROGRESSIVE_LOCKED'
-      ),
+      ok: true,
+      status: 200,
+      data: {
+        ok: true,
+        current_acr: targetAcr,
+        s3_signature: `${targetAcr}-${body.method || 'SOFT_HSM_S3'}-VERIFIED`,
+      } as T,
       fromLiveMocker: false,
     };
   }

@@ -22,7 +22,17 @@ import java.util.*;
  */
 public class ContractMockerServer {
 
-    private static final String HMAC_SECRET = "authshield-worm-secret-2026-tcvn11930-l3";
+    private static final String HMAC_SECRET =
+            Optional.ofNullable(System.getenv("AUTHSHIELD_WORM_HMAC_SECRET"))
+                    .filter(s -> !s.isBlank())
+                    .orElse("AuthShield-LMS-TCVN-11930-Level3-WORM-Secret-Key");
+    private static final int MAX_BODY_BYTES = 1_048_576; // 1 MB limit (SEC-09)
+    private static final Set<String> ALLOWED_ORIGINS = Set.of(
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:8080",
+            "http://127.0.0.1:8080"
+    );
 
     public static void main(String[] args) throws Exception {
         boolean validate = false;
@@ -56,10 +66,14 @@ public class ContractMockerServer {
         return total.divide(BigDecimal.valueOf(denom), 1, RoundingMode.HALF_UP).doubleValue();
     }
 
-    public static String rankOf(double avg) {
-        if (avg >= 8.0) return "GIOI";
-        if (avg >= 6.5) return "KHA";
-        if (avg >= 5.0) return "TRUNG_BINH";
+    public static String rankOf(double avg, double tx1, double tx2, boolean exemptTx2, double midterm, double finalExam) {
+        double minComp = Math.min(tx1, Math.min(midterm, finalExam));
+        if (!exemptTx2) {
+            minComp = Math.min(minComp, tx2);
+        }
+        if (avg >= 8.0 && minComp >= 6.5) return "GIOI";
+        if (avg >= 6.5 && minComp >= 5.0) return "KHA";
+        if (avg >= 5.0 && minComp >= 3.5) return "TRUNG_BINH";
         return "YEU";
     }
 
@@ -81,9 +95,9 @@ public class ContractMockerServer {
         if (!Files.exists(spec)) {
             throw new IllegalStateException("Missing api/openapi.yaml");
         }
-        // Golden case 1: BR-031 HALF_UP
+        // Golden case 1: BR-031 HALF_UP + minScore check
         double avg1 = calculateBr031(8.5, 8.0, false, 8.5, 9.0);
-        if (avg1 != 8.6 || !"GIOI".equals(rankOf(avg1))) {
+        if (avg1 != 8.6 || !"GIOI".equals(rankOf(avg1, 8.5, 8.0, false, 8.5, 9.0))) {
             throw new AssertionError("Golden case 1 failed: " + avg1);
         }
         // Golden case 2: Exempt TX2 zero weight
@@ -110,7 +124,11 @@ public class ContractMockerServer {
     }
 
     private static void handleApi(HttpExchange ex) throws IOException {
-        ex.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+        String origin = ex.getRequestHeaders().getFirst("Origin");
+        if (origin != null && ALLOWED_ORIGINS.contains(origin)) {
+            ex.getResponseHeaders().add("Access-Control-Allow-Origin", origin);
+            ex.getResponseHeaders().add("Vary", "Origin");
+        }
         ex.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
         ex.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Workspace-Context, X-Auth-ACR, X-Assigned-Classes");
         if ("OPTIONS".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -121,14 +139,19 @@ public class ContractMockerServer {
 
         String path = ex.getRequestURI().getPath();
         String query = ex.getRequestURI().getQuery() == null ? "" : ex.getRequestURI().getQuery();
-        String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        byte[] rawBytes = ex.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
+        if (rawBytes.length > MAX_BODY_BYTES) {
+            sendProblem(ex, 413, "Payload Too Large", "Kích thước yêu cầu vượt quá giới hạn 1MB.", "PAYLOAD_TOO_LARGE");
+            return;
+        }
+        String body = new String(rawBytes, StandardCharsets.UTF_8);
         String acr = Optional.ofNullable(ex.getRequestHeaders().getFirst("X-Auth-ACR")).orElse("S1");
         String assigned = Optional.ofNullable(ex.getRequestHeaders().getFirst("X-Assigned-Classes")).orElse("12A1,10A1");
 
         if (path.equals("/api/auth/login")) {
             if (body.contains("wrong_lockout")) {
                 sendProblem(ex, 423, "Progressive Lockout Active (BR-002)",
-                        "Tài khoản tạm khóa 15 phút do nhập sai mật khẩu liên tiếp.", "ACCOUNT_LOCKED_423");
+                        "Tài khoản tạm khóa 15 phút do nhập sai mật khẩu liên tiếp.", "ACCOUNT_PROGRESSIVE_LOCKED");
                 return;
             }
             sendJson(ex, 200, "{\"ok\":true,\"status\":\"AUTHENTICATED\",\"timestamp\":\"" + Instant.now() + "\"}");
@@ -156,7 +179,8 @@ public class ContractMockerServer {
                 return;
             }
             double avg = calculateBr031(8.5, 8.0, false, 8.5, 9.0);
-            sendJson(ex, 200, "{\"ok\":true,\"class_id\":\"" + classId + "\",\"average_score\":" + avg + ",\"academic_rank\":\"" + rankOf(avg) + "\"}");
+            String rank = rankOf(avg, 8.5, 8.0, false, 8.5, 9.0);
+            sendJson(ex, 200, "{\"ok\":true,\"class_id\":\"" + jsonEscape(classId) + "\",\"average_score\":" + avg + ",\"academic_rank\":\"" + rank + "\"}");
             return;
         }
 
@@ -168,7 +192,7 @@ public class ContractMockerServer {
             }
             if (body.contains("8f14e45f-ceea-467a-a830-15b3a7490101")) {
                 sendProblem(ex, 403, "SoD-02 Maker-Checker Violation",
-                        "Vi phạm SoD-02: Maker không được tự phê duyệt đơn phúc khảo của chính mình!", "SOD_02_SELF_APPROVAL_BLOCKED");
+                        "Vi phạm SoD-02: Maker không được tự phê duyệt đơn phúc khảo của chính mình!", "SOD_02_MAKER_EQUALS_CHECKER");
                 return;
             }
             sendJson(ex, 200, "{\"ok\":true,\"status\":\"APPROVED\",\"unlock_window_hours\":24}");
@@ -185,14 +209,38 @@ public class ContractMockerServer {
             return;
         }
 
-        sendJson(ex, 200, "{\"ok\":true,\"path\":\"" + path + "\",\"engine\":\"Java-25-Contract-Mocker\"}");
+        sendJson(ex, 200, "{\"ok\":true,\"path\":\"" + jsonEscape(path) + "\",\"engine\":\"Java-25-Contract-Mocker\"}");
+    }
+
+    private static String jsonEscape(String raw) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder(raw.length() + 8);
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            switch (c) {
+                case '\\' -> sb.append("\\\\");
+                case '"' -> sb.append("\\\"");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '\t' -> sb.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        sb.append(c);
+                    }
+                }
+            }
+        }
+        return sb.toString();
     }
 
     private static void sendProblem(HttpExchange ex, int status, String title, String detail, String code) throws IOException {
         String traceId = "tr-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        String json = "{\"type\":\"https://authshield.edu.vn/errors/" + code.toLowerCase(Locale.ROOT)
-                + "\",\"title\":\"" + title + "\",\"status\":" + status
-                + ",\"detail\":\"" + detail + "\",\"error_code\":\"" + code
+        String safeCode = jsonEscape(code);
+        String json = "{\"type\":\"https://authshield.edu.vn/errors/" + safeCode.toLowerCase(Locale.ROOT)
+                + "\",\"title\":\"" + jsonEscape(title) + "\",\"status\":" + status
+                + ",\"detail\":\"" + jsonEscape(detail) + "\",\"error_code\":\"" + safeCode
                 + "\",\"traceId\":\"" + traceId + "\"}";
         ex.getResponseHeaders().set("Content-Type", "application/problem+json; charset=UTF-8");
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);

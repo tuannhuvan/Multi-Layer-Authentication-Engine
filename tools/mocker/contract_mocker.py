@@ -21,6 +21,13 @@ import uuid
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORM_HMAC_SECRET = b"AuthShield-LMS-TCVN-11930-Level3-WORM-Secret-Key"
+MAX_CONTENT_LENGTH = 1_048_576  # 1 MB body limit (SEC-09)
+ALLOWED_CORS_ORIGINS = {
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+}
 
 
 def utc_now() -> str:
@@ -176,7 +183,7 @@ class MockDatabase:
             "hieu_truong_01": {
                 "user_id": "22222222-3333-4444-5555-666666666602",
                 "username": "hieu_truong_01",
-                "full_name": "NGƯT. Trần Quốc Tuấn (Hiệu Trưởng - Checker S3)",
+                "full_name": "NGƯT. Trần Thị Thu Hà (Hiệu Trưởng - Checker S3)",
                 "email": "hieutruong@authshield.edu.vn",
                 "phone_number": "090***111",
                 "vneid_identifier": "VNEID-001075009988",
@@ -251,8 +258,8 @@ class MockDatabase:
                 "email": "hai.nv.parent@gmail.com",
                 "phone_number": "0912345678",
                 "vneid_identifier": "VNEID-001078005544",
-                "roles": ["ROLE_STUDENT"],
-                "primary_role": "ROLE_STUDENT",
+                "roles": ["ROLE_PARENT"],
+                "primary_role": "ROLE_PARENT",
                 "active_scope": "STUDENT",
                 "current_acr": "S2",
                 "assigned_classes": ["12A1"],
@@ -833,12 +840,33 @@ def validate_contract_and_golden(spec_path: Path, golden_path: Path) -> int:
 
 class ContractMockHandler(BaseHTTPRequestHandler):
     def _send_cors_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin", "")
+        if origin in ALLOWED_CORS_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.send_header(
             "Access-Control-Allow-Headers",
             "Content-Type, Authorization, X-Workspace-Context, X-Auth-ACR, X-Assigned-Classes, X-StepUp-Signature, X-User-Id",
         )
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+
+    def _read_json_body(self) -> dict | None:
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            length = int(raw_len)
+        except ValueError:
+            self._send_json(400, make_problem_detail(400, "Bad Request", "Invalid Content-Length header.", "INVALID_CONTENT_LENGTH"), "application/problem+json")
+            return None
+        if length < 0 or length > MAX_CONTENT_LENGTH:
+            self._send_json(413, make_problem_detail(413, "Payload Too Large", "Request body exceeds 1MB limit.", "PAYLOAD_TOO_LARGE"), "application/problem+json")
+            return None
+        raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+        try:
+            parsed = json.loads(raw or "{}")
+            return parsed if isinstance(parsed, dict) else {}
+        except json.JSONDecodeError:
+            self._send_json(400, make_problem_detail(400, "Invalid JSON", "Malformed JSON request payload.", "INVALID_JSON"), "application/problem+json")
+            return None
 
     def _send_json(self, status: int, body: dict | list, content_type: str = "application/json"):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -1041,9 +1069,9 @@ class ContractMockHandler(BaseHTTPRequestHandler):
         self._send_json(404, make_problem_detail(404, "Not Found", path, "NOT_FOUND"), "application/problem+json")
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
-        payload = json.loads(raw or "{}")
+        payload = self._read_json_body()
+        if payload is None:
+            return
 
         if self.path == "/api/auth/login":
             username = payload.get("username", "gv_kiem_pho_ht_01")
@@ -1294,9 +1322,9 @@ class ContractMockHandler(BaseHTTPRequestHandler):
         self._send_json(404, make_problem_detail(404, "Not Found", self.path, "NOT_FOUND"), "application/problem+json")
 
     def do_PUT(self):
-        length = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
-        payload = json.loads(raw or "{}")
+        payload = self._read_json_body()
+        if payload is None:
+            return
 
         if self.path.startswith("/api/v1/classes/") and self.path.endswith("/grades"):
             parts = self.path.strip("/").split("/")

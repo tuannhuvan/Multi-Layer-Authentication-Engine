@@ -1,7 +1,12 @@
-# Trusted CI Policy Image (§14.1, §14.2)
+# Trusted CI Policy Image (§14.1, §14.2 & PERF-03 Java + Python Toolchain)
 # Build & pin by digest in CI_POLICY_IMAGE
 FROM python:3.12-slim
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openjdk-21-jdk-headless ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME="/usr/lib/jvm/java-21-openjdk-amd64"
 WORKDIR /opt/ai-policy
 COPY .agent-policy/ /opt/ai-policy/policy/
 COPY tools/ /opt/ai-policy/tools/
@@ -9,4 +14,4 @@ COPY infra/ci-policy/policy_cli.py /opt/ai-policy/policy_cli.py
 COPY infra/ci-policy/bin/ /opt/ai-policy/bin/
 
 RUN chmod +x /opt/ai-policy/bin/*
-ENV PATH="/opt/ai-policy/bin:${PATH}"
+ENV PATH="${JAVA_HOME}/bin:/opt/ai-policy/bin:${PATH}"

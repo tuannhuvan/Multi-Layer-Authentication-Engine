@@ -3,10 +3,11 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   AUTHIELD-LMS EDU-CLEAN LIGHT DESIGN SYSTEM
-   - Palette: Crisp White (#FFFFFF) + Soft Ice Blue (#F4F8FD / #EFF6FF)
-   - Typography: Be Vietnam Pro (Vietnamese EdTech) + JetBrains Mono (tabular)
-   - Zero gaudy card frames; restrained semantic accents only
+   AUTHSHIELD-LMS SCIENTIFIC LIGHT MODE DESIGN SYSTEM (60-30-10 & WCAG AA)
+   - 60% Canvas: #F8FAFC · Surface (Card/Table/Modal): #FFFFFF
+   - 30% Ink & Hairlines: #0F172A / #1E293B, Muted #64748B, Border #E2E8F0
+   - 10% Accents: Primary #2563EB / #0D9488, Success #16A34A, Warning #D97706, Danger #DC2626
+   - Typography: 14px body/table, 24px H1, 18px H2, 12px caption, tabular-nums
    ========================================================================== */
 @layer base {
   html {
@@ -15,8 +16,9 @@
   }
 
   body {
-    font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #f4f8fd;
+    font-family: 'Inter', 'Plus Jakarta Sans', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    background-color: #f8fafc;
     color: #0f172a;
     letter-spacing: -0.005em;
     line-height: 1.5;
@@ -25,6 +27,7 @@
   h1, h2, h3, h4 {
     letter-spacing: -0.015em;
     color: #0f172a;
+    line-height: 1.4;
   }
 
   ::selection {
@@ -32,13 +35,8 @@
     color: #1e3a8a;
   }
 
-  ::-moz-selection {
-    background-color: #dbeafe;
-    color: #1e3a8a;
-  }
-
   code, pre, .font-mono, input[type="number"], .tabular-nums {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
   }
 
@@ -50,42 +48,43 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(100, 116, 139, 0.25);
+    background: rgba(100, 116, 139, 0.28);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(37, 99, 235, 0.35);
+    background: rgba(37, 99, 235, 0.4);
   }
 }
 
 @layer components {
-  /* Clean White Card Surface (Primary Content Frame) */
+  /* Card / Modal / Table Surface (12px radius, crisp 1px #E2E8F0 border) */
   .edu-card,
   .theme-light .akademi-card,
   .akademi-card {
     background-color: #ffffff;
     color: #0f172a;
-    border: 1px solid #dce7f5;
-    border-radius: 16px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 18px -8px rgba(37, 99, 235, 0.06);
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
-  /* Subtle Ice-Blue Inset Well */
+  /* Subtle Slate-50 Inset Well */
   .edu-inset,
   .theme-light .akademi-inset,
   .akademi-inset {
-    background-color: #f4f8fd;
+    background-color: #f8fafc;
     color: #0f172a;
     border: 1px solid #e2e8f0;
-    border-radius: 12px;
+    border-radius: 8px;
   }
 
-  /* Clean Academic Input */
+  /* Standardized Form Input & Select (8px radius, >= 38px height, <200ms focus) */
   .edu-input {
+    min-height: 40px;
     background-color: #ffffff;
     color: #0f172a;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
     transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
